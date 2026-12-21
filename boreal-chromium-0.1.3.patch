@@ -27,10 +27,10 @@ index 11602df2777ec3fdecb319bce04110488f329b32..1574e92e8704d96113ed870e684f27d7
 @@ -17,9 +17,11 @@ sys.path.insert(
  )
  import pefile
- 
+
 +BROWSER_EXE = 'Borealchromium.exe'
 +
- 
+
  def reorder_imports(input_dir, output_dir, architecture):
 -    """Swap chrome_elf.dll to be the first import of chrome.exe.
 +    """Swap chrome_elf.dll to be the first import of the browser executable.
@@ -40,23 +40,23 @@ index 11602df2777ec3fdecb319bce04110488f329b32..1574e92e8704d96113ed870e684f27d7
 @@ -27,8 +29,8 @@ def reorder_imports(input_dir, output_dir, architecture):
      # correct executable in the first place, so that this script
      # only needs to verify that and not write a whole new exe.
- 
+
 -    input_image = os.path.join(input_dir, 'chrome.exe')
 -    output_image = os.path.join(output_dir, 'chrome.exe')
 +    input_image = os.path.join(input_dir, BROWSER_EXE)
 +    output_image = os.path.join(output_dir, BROWSER_EXE)
- 
+
      # pefile mmap()s the whole executable, and then parses parts of
      # it into python data structures for ease of processing.
 @@ -90,7 +92,7 @@ def reorder_imports(input_dir, output_dir, architecture):
- 
+
      pe.write(filename=output_image)
- 
+
 -    for fname in glob.iglob(os.path.join(input_dir, 'chrome.exe.*')):
 +    for fname in glob.iglob(os.path.join(input_dir, BROWSER_EXE + '.*')):
          shutil.copy(fname, os.path.join(output_dir, os.path.basename(fname)))
      return 0
- 
+
 @@ -99,10 +101,10 @@ def main(argv):
      usage = 'reorder_imports.py -i <input_dir> -o <output_dir> -a <target_arch>'
      parser = optparse.OptionParser(usage=usage)
@@ -102,7 +102,7 @@ index b9a8697474ed36cd558adac9e09960128553e45f..c283d9a521728ba1c4ae26b53bccd2c2
      if (is_win) {
 @@ -156,7 +156,7 @@ if (!is_android && !is_mac) {
    }
- 
+
    if (is_win) {
 -    _chrome_output_name = "initialexe/chrome"
 +    _chrome_output_name = "initialexe/Borealchromium"
@@ -110,21 +110,21 @@ index b9a8697474ed36cd558adac9e09960128553e45f..c283d9a521728ba1c4ae26b53bccd2c2
      _chrome_output_name = "chrome"
    }
 @@ -1736,11 +1736,13 @@ group("dependencies") {
- 
+
  if (is_win) {
    process_version_rc_template("chrome_exe_version") {
 +    defines = [ "BOREAL_BROWSER_RESOURCE" ]
      sources = [ "app/chrome_exe.ver" ]
      output = "$target_gen_dir/chrome_exe_version.rc"
    }
- 
+
    process_version_rc_template("chrome_dll_version") {
 +    defines = [ "BOREAL_BROWSER_RESOURCE" ]
      sources = [ "app/chrome_dll.ver" ]
      output = "$target_gen_dir/chrome_dll_version.rc"
    }
 @@ -2139,6 +2141,7 @@ if (enable_separate_renderer_binary) {
- 
+
    if (is_win) {
      process_version_rc_template("chrome_renderer_dll_version") {
 +      defines = [ "BOREAL_BROWSER_RESOURCE" ]
@@ -152,7 +152,7 @@ index aaf985d347f95aa20faf69b8e0c1efc88761feda..2c820c591f49210d2879658b4123c5de
 +  }
    output_dir = "$root_gen_dir/chrome"
    outputs = [ "grit/generated_resources.h" ]
- 
+
 @@ -156,6 +160,9 @@ if (is_android) {
  grit_strings("branded_strings") {
    source = "${branding_path_product}_strings.grd"
@@ -162,7 +162,7 @@ index aaf985d347f95aa20faf69b8e0c1efc88761feda..2c820c591f49210d2879658b4123c5de
 +  }
    output_dir = "$root_gen_dir/chrome"
    outputs = [ "grit/branded_strings.h" ]
- 
+
 diff --git a/chrome/app/chrome_exe.ver b/chrome/app/chrome_exe.ver
 index a2d39013f5a5d73f35f63223bbc9d44019604a43..7910eafe2c2627180a97dd23cccfba6817f46952 100644
 --- a/chrome/app/chrome_exe.ver
@@ -187,7 +187,7 @@ index f0ad3d83512449479af825f833e8e42dab320d12..fb480c3dc7f6496e02ac9033fc3e031d
 @@ -443,10 +444,11 @@ bool HandleVersionSwitches(const base::CommandLine& command_line) {
    base::RouteStdioToConsole(/*create_console_if_not_found=*/false);
  #endif
- 
+
 +  const std::string product_version(chrome::kBorealVersion);
    if (print_product_version) {
 -    printf("%s\n", CHROME_VERSION_STRING);
@@ -217,7 +217,7 @@ index e2cf7bbe5e988d3a09160a2ea2dabaab80dc1973..45089e5fed0eecdc5313406b4203b180
 -            version_info::GetVersionNumber());
 +            chrome::kBorealVersion);
  }
- 
+
  TEST_F(ChromeVersionSwitchesWinTest, Version) {
 @@ -86,7 +87,7 @@ TEST_F(ChromeVersionSwitchesWinTest, Version) {
    EXPECT_EQ(exit_code, 0);
@@ -226,16 +226,16 @@ index e2cf7bbe5e988d3a09160a2ea2dabaab80dc1973..45089e5fed0eecdc5313406b4203b180
 -                                        version_info::GetVersionNumber()})));
 +                                        chrome::kBorealVersion})));
  }
- 
+
  class ChromeMainDelegateWinDeathTest : public ::testing::Test {
 diff --git a/chrome/app/chrome_renderer_dll_version.rc.version b/chrome/app/chrome_renderer_dll_version.rc.version
 index 622e0d3f992806bf3e4ce703abd38e6d59f00637..88f6f57bde64ef5e85b26b7518a8750667ab4a96 100644
 --- a/chrome/app/chrome_renderer_dll_version.rc.version
 +++ b/chrome/app/chrome_renderer_dll_version.rc.version
 @@ -4,6 +4,10 @@
- 
+
  #include <verrsrc.h>
- 
+
 +#ifdef BOREAL_BROWSER_RESOURCE
 +#include "chrome/common/boreal_version.h"
 +#endif
@@ -244,7 +244,7 @@ index 622e0d3f992806bf3e4ce703abd38e6d59f00637..88f6f57bde64ef5e85b26b7518a87506
  //
  // Version
 @@ -11,7 +15,11 @@
- 
+
  VS_VERSION_INFO VERSIONINFO
   FILEVERSION @MAJOR@,@MINOR@,@BUILD@,@PATCH@
 +#ifdef BOREAL_BROWSER_RESOURCE
@@ -272,9 +272,9 @@ index 15f2fec0c8e6429655e25e311536172c1f413ecb..f5f7b86ad72aa62f10466268a87b62a5
 --- a/chrome/app/chrome_version.rc.version
 +++ b/chrome/app/chrome_version.rc.version
 @@ -4,6 +4,10 @@
- 
+
  #include <verrsrc.h>
- 
+
 +#ifdef BOREAL_BROWSER_RESOURCE
 +#include "chrome/common/boreal_version.h"
 +#endif
@@ -283,7 +283,7 @@ index 15f2fec0c8e6429655e25e311536172c1f413ecb..f5f7b86ad72aa62f10466268a87b62a5
  //
  // Version
 @@ -11,7 +15,11 @@
- 
+
  VS_VERSION_INFO VERSIONINFO
   FILEVERSION @MAJOR@,@MINOR@,@BUILD@,@PATCH@
 +#ifdef BOREAL_BROWSER_RESOURCE
@@ -325,7 +325,7 @@ index f8363d5b294fe210ebfdd18374e95b54d6ff5c17..b4e535e93edea91d35a28da9142ffba0
  MAC_BUNDLE_ID=org.chromium.Chromium
  MAC_CREATOR_CODE=Cr24
 diff --git a/chrome/browser/net/profile_network_context_service.cc b/chrome/browser/net/profile_network_context_service.cc
-index 21777fe87da0607f4c1817387cefc0ff1871c736..a8a8f7f22d29d64c9753f374b58c05051ff16283 100644
+index 21777fe87da0607f4c1817387cefc0ff1871c736..133477d1bde2536c0689d00d1bbaf1f1344cc80c 100644
 --- a/chrome/browser/net/profile_network_context_service.cc
 +++ b/chrome/browser/net/profile_network_context_service.cc
 @@ -8,6 +8,7 @@
@@ -333,31 +333,67 @@ index 21777fe87da0607f4c1817387cefc0ff1871c736..a8a8f7f22d29d64c9753f374b58c0505
  #include <string>
  #include <string_view>
 +#include <utility>
- 
+
  #include "base/base64.h"
  #include "base/byte_size.h"
-@@ -86,6 +87,8 @@
+@@ -84,8 +85,12 @@
+ #include "crypto/crypto_buildflags.h"
+ #include "extensions/buildflags/buildflags.h"
  #include "mojo/public/cpp/bindings/pending_remote.h"
++#include "mojo/public/cpp/bindings/self_owned_receiver.h"
  #include "net/base/features.h"
  #include "net/cert/asn1_util.h"
 +#include "net/cert/mtc_demo.h"
 +#include "net/cert/mtc_ldp_policy.h"
++#include "net/cert/mtc_private_crl.h"
  #include "net/disk_cache/backend_experiment.h"
  #include "net/disk_cache/buildflags.h"
  #include "net/http/http_auth_preferences.h"
-@@ -99,6 +102,7 @@
+@@ -99,6 +104,7 @@
  #include "services/network/public/mojom/network_context.mojom.h"
  #include "services/network/public/mojom/network_service.mojom.h"
  #include "third_party/blink/public/common/features.h"
 +#include "third_party/boringssl/src/pki/parsed_certificate.h"
- 
+
  #if BUILDFLAG(IS_CHROMEOS)
  #include "ash/constants/ash_features.h"
-@@ -760,6 +764,26 @@ ProfileNetworkContextService::GetCertificatePolicy(
+@@ -187,6 +193,31 @@ class ChromeDomainReliabilityDelegate
+
+ namespace {
+
++// Bound by the browser only for regular profiles using the bundled policy.
++// The sandbox receives a comparison capability, never a writable file handle.
++class DemoCrlStore final : public cert_verifier::mojom::DemoCrlStore {
++ public:
++  explicit DemoCrlStore(base::FilePath profile)
++      : profile_(std::move(profile)) {}
++
++  void Check(uint64_t number,
++             int64_t this_update,
++             const std::vector<uint8_t>& tbs_hash,
++             bool advance,
++             CheckCallback callback) override {
++    net::MtcCrlFloor floor{number, this_update, {}};
++    if (tbs_hash.size() != floor.tbs_hash.size()) {
++      std::move(callback).Run(false);
++      return;
++    }
++    base::span(floor.tbs_hash).copy_from(tbs_hash);
++    std::move(callback).Run(floor.CheckProfile(profile_, advance));
++  }
++
++ private:
++  const base::FilePath profile_;
++};
++
+ bool* g_discard_domain_reliability_uploads_for_testing = nullptr;
+
+ const char kHttpCacheFinchExperimentGroups[] =
+@@ -760,6 +791,20 @@ ProfileNetworkContextService::GetCertificatePolicy(
    auto additional_certificates =
        cert_verifier::mojom::AdditionalCertificates::New();
- 
-+  // Keep the bundled roots out of the platform and user databases. The
+
++  // Keep the bundled issuer out of the platform and user databases. The
 +  // ordinary certificate manager still supplies user trust and distrust.
 +  if (profile_->IsRegularProfile() && !GetPrivateMtcPolicyFile().enabled) {
 +    const auto now = base::Time::Now().ToTimeT();
@@ -368,21 +404,15 @@ index 21777fe87da0607f4c1817387cefc0ff1871c736..a8a8f7f22d29d64c9753f374b58c0505
 +      // enforces anchor constraints, expiry, the leaf SAN and revocation.
 +      additional_certificates->trust_anchors_with_enforced_constraints
 +          .push_back(base::ToVector(policies->front().anchor->der_cert()));
-+      auto transport = cert_verifier::mojom::CertWithConstraints::New();
-+      transport->certificate =
-+          base::ToVector(base::as_byte_span(net::mtc_demo::TransportRootDer()));
-+      transport->permitted_dns_names.emplace_back(net::mtc_demo::kDistribution);
-+      additional_certificates->trust_anchors_with_additional_constraints
-+          .push_back(std::move(transport));
 +    }
 +  }
 +
  #if BUILDFLAG(IS_CHROMEOS)
    const policy::PolicyCertService* policy_cert_service =
        policy::PolicyCertServiceFactory::GetForProfile(profile_);
-@@ -1349,6 +1373,20 @@ void ProfileNetworkContextService::ConfigureNetworkContextParamsInternal(
+@@ -1349,6 +1394,35 @@ void ProfileNetworkContextService::ConfigureNetworkContextParamsInternal(
    network_context_params->enable_referrers = enable_referrers_.GetValue();
- 
+
    base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
 +  const PrivateMtcPolicyFile& private_mtc_policy = GetPrivateMtcPolicyFile();
 +  if (private_mtc_policy.enabled) {
@@ -397,6 +427,21 @@ index 21777fe87da0607f4c1817387cefc0ff1871c736..a8a8f7f22d29d64c9753f374b58c0505
 +    network_context_params->normal_mtc_profile = true;
 +    cert_verifier_creation_params->enforce_private_mtc_policy = true;
 +    cert_verifier_creation_params->use_boreal_demo = true;
++    auto receiver = cert_verifier_creation_params->demo_crl_store
++                        .InitWithNewPipeAndPassReceiver();
++    base::ThreadPool::CreateSequencedTaskRunner(
++        {base::MayBlock(), base::TaskPriority::USER_BLOCKING})
++        ->PostTask(
++            FROM_HERE,
++            base::BindOnce(
++                [](base::FilePath path,
++                   mojo::PendingReceiver<cert_verifier::mojom::DemoCrlStore>
++                       pipe) {
++                  mojo::MakeSelfOwnedReceiver(
++                      std::make_unique<DemoCrlStore>(std::move(path)),
++                      std::move(pipe));
++                },
++                profile_->GetPath(), std::move(receiver)));
 +  }
    if (command_line->HasSwitch(embedder_support::kShortReportingDelay)) {
      network_context_params->reporting_delivery_interval =
@@ -425,7 +470,7 @@ index 27b3fae59b15dc4bb7c55df49714f38dd7f74bb7..e303854b4c984e21fbeaba67a10701cf
 --- a/chrome/browser/page_load_metrics/observers/webui_page_load_metrics_observer.cc
 +++ b/chrome/browser/page_load_metrics/observers/webui_page_load_metrics_observer.cc
 @@ -59,6 +59,10 @@ WebUIPageLoadMetricsObserver::OnPrerenderStart(
- 
+
  page_load_metrics::PageLoadMetricsObserver::ObservePolicy
  WebUIPageLoadMetricsObserver::ShouldObserveScheme(const GURL& url) const {
 +  // Keep private trust diagnostics out of both aggregate and per-host timing.
@@ -440,9 +485,9 @@ index cadef5cbfb999c8aafca66853d873dd858e38756..42528195c6b6e2fa5a4f71ada9531b3e
 --- a/chrome/browser/page_load_metrics/observers/webui_page_load_metrics_observer.h
 +++ b/chrome/browser/page_load_metrics/observers/webui_page_load_metrics_observer.h
 @@ -7,9 +7,8 @@
- 
+
  #include "components/page_load_metrics/browser/page_load_metrics_observer.h"
- 
+
 -// Records Page Load Metrics for all WebUI pages (chrome:// and
 -// chrome-untrusted:// schemes). This observer measures FCP and LCP metrics
 -// for any WebUI page.
@@ -458,7 +503,7 @@ index e932a35a43cb36cb4cb834b1ead2f24c0946cf0e..bbf879cfc35e8825ca68573d5e758358
 @@ -76,6 +76,18 @@ class WebUIPageLoadMetricsObserverBrowserTest
    base::test::ScopedFeatureList feature_list_;
  };
- 
+
 +IN_PROC_BROWSER_TEST_P(WebUIPageLoadMetricsObserverBrowserTest,
 +                       PrivateCertificateDiagnostics) {
 +  WebUIPageLoadMetricsObserver observer;
@@ -481,7 +526,7 @@ index 445ac51bfbf409386d9492a6fc0d2a0adbbcb848..031c451a7206223276217be121d347f4
 @@ -162,6 +162,17 @@ source_set("misc") {
      "//ui/base",
    ]
- 
+
 +  if (is_linux || is_win) {
 +    sources += [
 +      "boreal_profile_defaults.cc",
@@ -499,7 +544,7 @@ index 445ac51bfbf409386d9492a6fc0d2a0adbbcb848..031c451a7206223276217be121d347f4
 @@ -1221,6 +1232,18 @@ source_set("unit_tests") {
      "//ui/native_theme:test_support",
    ]
- 
+
 +  if (is_linux || is_win) {
 +    sources += [ "boreal_profile_defaults_unittest.cc" ]
 +    deps += [
@@ -525,24 +570,24 @@ index 445ac51bfbf409386d9492a6fc0d2a0adbbcb848..031c451a7206223276217be121d347f4
 -    ]
 +    deps += [ "//chrome/common:constants" ]
    }
- 
+
    if (is_linux) {
 diff --git a/chrome/browser/profiles/bookmark_model_loaded_observer.cc b/chrome/browser/profiles/bookmark_model_loaded_observer.cc
 index cbfe9ba7da93ca92823251ba36e82e7041a7c5d2..3a0314104fb917744b748d114bbfe36a060a7689 100644
 --- a/chrome/browser/profiles/bookmark_model_loaded_observer.cc
 +++ b/chrome/browser/profiles/bookmark_model_loaded_observer.cc
 @@ -4,6 +4,8 @@
- 
+
  #include "chrome/browser/profiles/bookmark_model_loaded_observer.h"
- 
+
 +#include "build/build_config.h"
 +#include "chrome/browser/profiles/boreal_profile_defaults.h"
  #include "chrome/browser/sync/sync_service_factory.h"
  #include "components/bookmarks/browser/bookmark_model.h"
- 
+
 @@ -21,6 +23,9 @@ void BookmarkModelLoadedObserver::BookmarkModelChanged() {
  }
- 
+
  void BookmarkModelLoadedObserver::BookmarkModelLoaded(bool ids_reassigned) {
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
 +  boreal::ScheduleDiagnosticsBookmark(*profile_, *observation_.GetSource());
@@ -851,13 +896,13 @@ index 2fff21d13b35085be78f868f8c4473f927636725..826bec3554cf1b9acec91e3115b59285
 @@ -1226,6 +1235,10 @@ void ProfileImpl::OnSyncToSigninMigrationMaybeCompleted(
    }
  #endif
- 
+
 +#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
 +  boreal::ApplyDesktopDefaults(*this);
 +#endif
 +
    g_browser_process->profile_manager()->InitProfileUserPrefs(this);
- 
+
  #if BUILDFLAG(IS_CHROMEOS)
 diff --git a/chrome/browser/resources/certificate_viewer/certificate_viewer.css b/chrome/browser/resources/certificate_viewer/certificate_viewer.css
 index fa545c17eed1cec8232dc9c90230a5cb12d37e86..919044c377a84f8df1893a01db9cc7f21011bf57 100644
@@ -866,16 +911,16 @@ index fa545c17eed1cec8232dc9c90230a5cb12d37e86..919044c377a84f8df1893a01db9cc7f2
 @@ -44,7 +44,7 @@ h3 {
    display: table;
  }
- 
+
 -.groups > * {
 +.groups > :not([hidden]) {
    display: table-row;
  }
- 
+
 @@ -64,6 +64,12 @@ h3 {
    white-space: pre-wrap;
  }
- 
+
 +#issued-dns,
 +#issuer-alt-name,
 +#issuer-trust-anchor-id {
@@ -942,7 +987,7 @@ index 32ab2355a4eebc371465eb6f7d22df37d53ed889..55a126526a0220ef420e48d4d278073b
 +    "mtc.css",
 +    "mtc.html",
    ]
- 
+
    ts_files = [
 @@ -19,6 +21,7 @@ build_webui("build") {
      "events_view.js",
@@ -1153,10 +1198,10 @@ index 0000000000000000000000000000000000000000..4bcb13d1db4c1fb65e2872594d04d17f
 +}
 diff --git a/chrome/browser/resources/net_internals/mtc.html b/chrome/browser/resources/net_internals/mtc.html
 new file mode 100644
-index 0000000000000000000000000000000000000000..60e6f298218ef69220f4af3d6c012dba36e731bf
+index 0000000000000000000000000000000000000000..b9f4d4ec9cc252bd992f0bacb354e8dcd0f4a4c3
 --- /dev/null
 +++ b/chrome/browser/resources/net_internals/mtc.html
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,75 @@
 +<!doctype html>
 +<!-- Copyright 2026 BorealCryptosystems
 +     Use of this source code is governed by a BSD-style license that can be
@@ -1206,9 +1251,10 @@ index 0000000000000000000000000000000000000000..60e6f298218ef69220f4af3d6c012dba
 +        <p>The built-in policy covers all subscriber domains served by
 +          borealcryptosystems-demo-v1 MTC CA. Each certificate must match
 +          the requested DNS name and pass proof and revocation checks.</p>
-+        <p>Boreal retrieves the signed CRL and any required LDP proof from
-+          ldp-mtc-demo.borealcryptosystems.com. Only the separate HTTPS
-+          transport root is restricted to that exact host.</p>
++        <p>Boreal fetches the signed issuer CRL over HTTP and authenticates it
++          before connecting to the HTTPS proof service. Both use
++          ldp-mtc-demo.borealcryptosystems.com. An unavailable, expired or
++          inconsistent CRL blocks verification.</p>
 +        <p>For your own authority, use a separate profile. A custom policy
 +          replaces the demo configuration in that browser process.</p>
 +        <p>Install the exact MTC CA certificate in
@@ -1233,7 +1279,7 @@ index 0000000000000000000000000000000000000000..60e6f298218ef69220f4af3d6c012dba
 +</html>
 diff --git a/chrome/browser/resources/net_internals/mtc.js b/chrome/browser/resources/net_internals/mtc.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..853b5941ecf6a61f7383864440192a349d16aa23
+index 0000000000000000000000000000000000000000..deed4df610ced8b5226ba3ef96aa2c93aa40ef39
 --- /dev/null
 +++ b/chrome/browser/resources/net_internals/mtc.js
 @@ -0,0 +1,360 @@
@@ -1299,7 +1345,7 @@ index 0000000000000000000000000000000000000000..853b5941ecf6a61f7383864440192a34
 +    ['CA ID eligible', authority?.eligible],
 +    ['Policy expires', utc(policy.expires)],
 +    ['Revocation source', !authority ? missing : authority.crlOnDemand ?
-+      'Signed CRL fetched during verification' : 'Local CRL at startup'],
++      'Signed CRL over HTTP, checked against profile state' : 'Local CRL at startup'],
 +    ['Local CRL expires', utc(authority?.crlExpires)],
 +    ['Log number', policy.log],
 +    ['Minimum signatures', policy.quorum],
@@ -1602,7 +1648,7 @@ index ae9775564c91ae93d149a3db560a03695a3a6f4a..100efc58a75995bd0edd4990ee08f60e
 --- a/chrome/browser/safe_browsing/incident_reporting/binary_integrity_analyzer_win.cc
 +++ b/chrome/browser/safe_browsing/incident_reporting/binary_integrity_analyzer_win.cc
 @@ -24,7 +24,7 @@ namespace safe_browsing {
- 
+
  std::vector<base::FilePath> GetCriticalBinariesPath() {
    static constexpr auto kUnversionedFiles = std::to_array({
 -      FILE_PATH_LITERAL("chrome.exe"),
@@ -1621,7 +1667,7 @@ index c53aac08cd099758e34476276ea581f8e17c94e1..dfb52f15c9feaa2dc678ed514b0a3928
 -const wchar_t kChromeExe[] = L"chrome.exe";
 +const wchar_t kChromeExe[] = L"Borealchromium.exe";
  const wchar_t kSignedBinaryDll[] = L"signed_binary.dll";
- 
+
  // Helper function to erase the content of a binary to make sure the signature
 diff --git a/chrome/browser/ssl/ssl_config_service_manager.cc b/chrome/browser/ssl/ssl_config_service_manager.cc
 index 7285cf543a92d7cfa0628036527ea39f96396b88..a0afa027756fc1243c6a8426f62637bc8f8a3cb8 100644
@@ -1630,7 +1676,7 @@ index 7285cf543a92d7cfa0628036527ea39f96396b88..a0afa027756fc1243c6a8426f62637bc
 @@ -11,11 +11,14 @@
  #include <utility>
  #include <vector>
- 
+
 +#include "base/command_line.h"
  #include "base/containers/extend.h"
  #include "base/containers/to_vector.h"
@@ -1654,7 +1700,7 @@ index 7285cf543a92d7cfa0628036527ea39f96396b88..a0afa027756fc1243c6a8426f62637bc
 @@ -44,8 +49,207 @@
  #include "net/cert/internal/trust_store_chrome.h"
  #endif
- 
+
 +#if BUILDFLAG(IS_LINUX)
 +#include <fcntl.h>
 +#include <sys/stat.h>
@@ -1695,7 +1741,7 @@ index 7285cf543a92d7cfa0628036527ea39f96396b88..a0afa027756fc1243c6a8426f62637bc
 +#endif
 +
  namespace {
- 
+
 +#if BUILDFLAG(IS_WIN)
 +// Check the handle that we will read. A directory may permit creation of
 +// siblings without granting the right to replace the protected path.
@@ -1871,9 +1917,9 @@ index 7285cf543a92d7cfa0628036527ea39f96396b88..a0afa027756fc1243c6a8426f62637bc
    return results;
  }
 @@ -124,6 +329,29 @@ std::vector<std::string> CanonicalizeHostnamePatterns(
- 
+
  }  // namespace
- 
+
 +const PrivateMtcPolicyFile& GetPrivateMtcPolicyFile() {
 +  static const base::NoDestructor<PrivateMtcPolicyFile> file([] {
 +    PrivateMtcPolicyFile result;
@@ -1899,11 +1945,11 @@ index 7285cf543a92d7cfa0628036527ea39f96396b88..a0afa027756fc1243c6a8426f62637bc
 +
  SSLConfigServiceManager::SSLConfigServiceManager(PrefService* local_state) {
    CHECK(local_state, base::NotFatalUntil::M163);
- 
+
 @@ -156,6 +384,9 @@ SSLConfigServiceManager::SSLConfigServiceManager(PrefService* local_state) {
    // Populate |disabled_cipher_suites_| with the initial pref value.
    OnDisabledCipherSuitesChange(local_state);
- 
+
 +  // Capture once before profile and system contexts are created.
 +  GetPrivateMtcPolicyFile();
 +
@@ -1918,7 +1964,7 @@ index 7285cf543a92d7cfa0628036527ea39f96396b88..a0afa027756fc1243c6a8426f62637bc
 +  InitializeTrustAnchorIDs({}, {}, std::nullopt);
  #endif
  }
- 
+
 @@ -309,7 +542,6 @@ network::mojom::SSLConfigPtr SSLConfigServiceManager::GetNewSSLConfig() const {
      config->time_bound_trust_anchor_ids->trust_anchor_ids =
          time_bound_trust_anchor_ids_->trust_anchor_ids;
@@ -1926,7 +1972,7 @@ index 7285cf543a92d7cfa0628036527ea39f96396b88..a0afa027756fc1243c6a8426f62637bc
 -
    ConfigureSSLComplianceSettings(key_exchange_compliance_,
                                   tls13_cipher_compliance_, config.get());
- 
+
 diff --git a/chrome/browser/ssl/ssl_config_service_manager.h b/chrome/browser/ssl/ssl_config_service_manager.h
 index 79c9852208b857bffb92f2d0702cdf0e2c35dd10..3b02e6f22f16f09fb4972ff4a9a2a5adbfe9b6d1 100644
 --- a/chrome/browser/ssl/ssl_config_service_manager.h
@@ -1934,7 +1980,7 @@ index 79c9852208b857bffb92f2d0702cdf0e2c35dd10..3b02e6f22f16f09fb4972ff4a9a2a5ad
 @@ -5,6 +5,10 @@
  #ifndef CHROME_BROWSER_SSL_SSL_CONFIG_SERVICE_MANAGER_H_
  #define CHROME_BROWSER_SSL_SSL_CONFIG_SERVICE_MANAGER_H_
- 
+
 +#include <string>
 +#include <vector>
 +
@@ -1945,7 +1991,7 @@ index 79c9852208b857bffb92f2d0702cdf0e2c35dd10..3b02e6f22f16f09fb4972ff4a9a2a5ad
 @@ -12,9 +16,35 @@
  #include "services/network/public/mojom/network_context.mojom-forward.h"
  #include "services/network/public/mojom/ssl_config.mojom.h"
- 
+
 +#if BUILDFLAG(IS_WIN)
 +namespace base::win {
 +class Sid;
@@ -1963,7 +2009,7 @@ index 79c9852208b857bffb92f2d0702cdf0e2c35dd10..3b02e6f22f16f09fb4972ff4a9a2a5ad
 +
  class PrefService;
  class PrefRegistrySimple;
- 
+
 +struct PrivateMtcPolicyFile {
 +  bool enabled = false;
 +  std::string json;
@@ -1985,13 +2031,13 @@ index 8d40f3107c4c333a1ff25c9de55ab254a98eea27..16cd9a844c6bf17ea58e4b33a933f796
 @@ -32,8 +32,29 @@
  #include "testing/gmock/include/gmock/gmock-matchers.h"
  #include "testing/gtest/include/gtest/gtest.h"
- 
+
 +#if BUILDFLAG(IS_WIN)
 +#include "base/win/sid.h"
 +#endif
 +
  namespace {
- 
+
 +#if BUILDFLAG(IS_WIN)
 +TEST(MtcFileOwnerTest, WindowsInstallerOwnsOnlyVolumeRoot) {
 +  using mtc_file::IsTrustedOwner;
@@ -2045,7 +2091,7 @@ index f17a0ac22cbc7134441dde20c16dc5261e68d378..008e1e0f2b8ddb1861f970e7b71c87e0
 @@ -277,25 +277,50 @@ std::string DialogArgsForCertList(
      const std::string alternative_text =
          l10n_util::GetStringUTF8(IDS_CERT_INFO_FIELD_NOT_PRESENT);
- 
+
 -    // Issued to information.
 -    cert_info.SetByDottedPath(
 -        "general.issued-cn",
@@ -2109,7 +2155,7 @@ index f17a0ac22cbc7134441dde20c16dc5261e68d378..008e1e0f2b8ddb1861f970e7b71c87e0
 +    add_subject_field("general.issued-cn", model.GetSubjectCommonName());
 +    add_subject_field("general.issued-o", model.GetSubjectOrgName());
 +    add_subject_field("general.issued-ou", model.GetSubjectOrgUnitName());
- 
+
      // Validity period.
      base::Time issued, expires;
 diff --git a/chrome/browser/ui/webui/chrome_web_ui_configs.cc b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
@@ -2138,7 +2184,7 @@ index b401e4af611b38cad0c5a06a1d5932757016a60d..d2f601d2b81d8e2238096950e6da44de
 +++ b/chrome/browser/ui/webui/log_web_ui_url.cc
 @@ -20,6 +20,11 @@
  namespace {
- 
+
  bool ShouldLogUrl(const GURL& web_ui_url) {
 +  // Visiting the private trust diagnostics page is local to the profile.
 +  if (web_ui_url.SchemeIs(content::kChromeUIScheme) &&
@@ -2155,7 +2201,7 @@ index 72237986c73ba6931f223ef447c6d73d1204c28d..108e3c644cbb637a9368ae39a3af8c2d
 @@ -29,6 +29,12 @@ TEST(LogWebUIUrlTest, ValidUrls) {
    EXPECT_TRUE(webui::LogWebUICreated(GURL("devtools://devtools")));
  }
- 
+
 +TEST(LogWebUIUrlTest, PrivateTrustDiagnosticsStayLocal) {
 +  const GURL url("chrome://mtc-internals/");
 +  EXPECT_FALSE(webui::LogWebUICreated(url));
@@ -2263,7 +2309,7 @@ index de45787cc553f222a60acc6d56697acd2ffdfda5..e5c9307c38c65bd1ce8ddd4b49d5f57c
 +++ b/chrome/browser/ui/webui/net_internals/BUILD.gn
 @@ -3,8 +3,14 @@
  # found in the LICENSE file.
- 
+
  source_set("net_internals") {
 -  sources = [ "net_internals_ui.cc" ]
 -  public = [ "net_internals_ui.h" ]
@@ -2618,14 +2664,14 @@ index d550d79b12f58df464d5918f35e3dc43f4a28888..bc87b214bea7b912bb642b32ceb73704
  #include "chrome/grit/branded_strings.h"
 @@ -247,8 +248,7 @@ void VersionUI::AddVersionDetailStrings(content::WebUIDataSource* html_source) {
                                    VersionProcessorVariation());
- 
+
    // Data strings.
 -  html_source->AddString(version_ui::kVersion,
 -                         version_info::GetVersionNumber());
 +  html_source->AddString(version_ui::kVersion, chrome::kBorealVersion);
    html_source->AddString(version_ui::kVersionSuffix,
                           GetVersionInformationalSuffix());
- 
+
 @@ -340,7 +340,7 @@ void VersionUI::AddVersionDetailStrings(content::WebUIDataSource* html_source) {
  std::u16string VersionUI::GetAnnotatedVersionStringForUi() {
    return l10n_util::GetStringFUTF16(
@@ -2653,11 +2699,11 @@ index 776f544e4630a65d74bc81b50c6e08dad6f43818..6c6e46baa0ceb7d7668ab817f67d7b65
 +++ b/chrome/chrome_proxy/chrome_proxy_main_win.cc
 @@ -15,7 +15,7 @@
  namespace {
- 
+
  constexpr base::FilePath::CharType kChromeExecutable[] =
 -    FILE_PATH_LITERAL("chrome.exe");
 +    FILE_PATH_LITERAL("Borealchromium.exe");
- 
+
  constexpr base::FilePath::CharType kChromeProxyExecutable[] =
      FILE_PATH_LITERAL("chrome_proxy.exe");
 diff --git a/chrome/common/BUILD.gn b/chrome/common/BUILD.gn
@@ -2665,7 +2711,7 @@ index b6afc911ba5adcb1e092be44aef38b5bb55ef416..2c794c2829fae4b51a595ee2327eb0d7
 --- a/chrome/common/BUILD.gn
 +++ b/chrome/common/BUILD.gn
 @@ -82,6 +82,7 @@ source_set("readaloud_constants") {
- 
+
  source_set("channel_info") {
    sources = [
 +    "boreal_version.h",
@@ -2674,7 +2720,7 @@ index b6afc911ba5adcb1e092be44aef38b5bb55ef416..2c794c2829fae4b51a595ee2327eb0d7
    ]
 diff --git a/chrome/common/boreal_version.h b/chrome/common/boreal_version.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..34717c23c7fc0d3f0e18be2884b85227869dce6c
+index 0000000000000000000000000000000000000000..f06b70eec9f219d8d9c6b74c4b87ed4a0baa6d80
 --- /dev/null
 +++ b/chrome/common/boreal_version.h
 @@ -0,0 +1,23 @@
@@ -2687,7 +2733,7 @@ index 0000000000000000000000000000000000000000..34717c23c7fc0d3f0e18be2884b85227
 +
 +// The browser's public release is independent of the engine version used
 +// for file compatibility, protocol negotiation and component updates.
-+#define BOREAL_PRODUCT_VERSION_STRING "0.1.2"
++#define BOREAL_PRODUCT_VERSION_STRING "0.1.3"
 +
 +#if defined(BOREAL_BROWSER_RESOURCE)
 +#define BOREAL_PRODUCT_VERSION_TUPLE 0,1,2,0
@@ -2706,7 +2752,7 @@ index 1a6b899b4bc3a35a53ca99d9b8b6d8cf25e7ea6a..b1e6bd72e895ad596f3f213ae4624a67
 --- a/chrome/common/chrome_constants.cc
 +++ b/chrome/common/chrome_constants.cc
 @@ -32,9 +32,9 @@ const char kChromeVersion[] = CHROME_VERSION_STRING;
- 
+
  #if BUILDFLAG(IS_WIN)
  const base::FilePath::CharType kBrowserProcessExecutableName[] =
 -    FPL("chrome.exe");
@@ -2718,7 +2764,7 @@ index 1a6b899b4bc3a35a53ca99d9b8b6d8cf25e7ea6a..b1e6bd72e895ad596f3f213ae4624a67
  const base::FilePath::CharType kBrowserProcessExecutableName[] =
      FPL(PRODUCT_FULLNAME_STRING);
 @@ -54,9 +54,9 @@ const base::FilePath::CharType kHelperProcessExecutableName[] = FPL("exe");
- 
+
  #if BUILDFLAG(IS_WIN)
  const base::FilePath::CharType kBrowserProcessExecutablePath[] =
 -    FPL("chrome.exe");
@@ -2762,16 +2808,16 @@ index 4a60ad43c057d66a1553fdd660c6365efcf4b9f2..840962993fd1adedc95ae9671fd0d75f
 -  expected_branding = "chromium";
 +  expected_branding = "boreal";
  #endif
- 
+
    base::FilePath user_data_dir;
 diff --git a/chrome/common/net/x509_certificate_model.cc b/chrome/common/net/x509_certificate_model.cc
 index 0bf8f7a3c4073160c72b0e0392af33b2de6d8a57..cfe1663628a5d3fcd19f5dbe412f61fbcdad2c8d 100644
 --- a/chrome/common/net/x509_certificate_model.cc
 +++ b/chrome/common/net/x509_certificate_model.cc
 @@ -4,6 +4,7 @@
- 
+
  #include "chrome/common/net/x509_certificate_model.h"
- 
+
 +#include <algorithm>
  #include <ranges>
  #include <string_view>
@@ -2785,11 +2831,11 @@ index 0bf8f7a3c4073160c72b0e0392af33b2de6d8a57..cfe1663628a5d3fcd19f5dbe412f61fb
 +#include "third_party/boringssl/src/pki/signature_algorithm.h"
  #include "third_party/boringssl/src/pki/verify_signed_data.h"
  #include "ui/base/l10n/l10n_util.h"
- 
+
 @@ -996,6 +999,89 @@ X509CertificateModel::X509CertificateModel(X509CertificateModel&& other) =
- 
+
  X509CertificateModel::~X509CertificateModel() = default;
- 
+
 +std::optional<std::string> X509CertificateModel::GetIssuerTrustAnchorId()
 +    const {
 +  CHECK(is_valid());
@@ -2883,7 +2929,7 @@ index ec322357876716bf28961dc9fcc663b9f059f4ea..ab70a6a882ec23c0ef465987380cdd72
 @@ -5,6 +5,7 @@
  #ifndef CHROME_COMMON_NET_X509_CERTIFICATE_MODEL_H_
  #define CHROME_COMMON_NET_X509_CERTIFICATE_MODEL_H_
- 
+
 +#include <optional>
  #include <string>
  #include <string_view>
@@ -2891,7 +2937,7 @@ index ec322357876716bf28961dc9fcc663b9f059f4ea..ab70a6a882ec23c0ef465987380cdd72
 @@ -40,6 +41,18 @@ class X509CertificateModel : public X509CertificateModelBase {
    OptionalStringOrError GetIssuerName() const;
    OptionalStringOrError GetSubjectName() const;
- 
+
 +  // A single id-rdna-trustAnchorID issuer attribute, rendered as a decimal
 +  // RELATIVE-OID. This describes the encoded name, not a trust decision.
 +  std::optional<std::string> GetIssuerTrustAnchorId() const;
@@ -2916,7 +2962,7 @@ index 230b1e977fed8671df364821374a65de8099766c..74fdd45551db6312bb28270cba74e275
  #include "third_party/boringssl/src/include/openssl/nid.h"
  #include "third_party/boringssl/src/pki/parse_certificate.h"
 +#include "third_party/boringssl/src/pki/parsed_certificate.h"
- 
+
  using x509_certificate_model::Error;
  using x509_certificate_model::NotPresent;
 @@ -703,9 +704,115 @@ TEST(X509CertificateModel, SubjectEmptySequence) {
@@ -2928,7 +2974,7 @@ index 230b1e977fed8671df364821374a65de8099766c..74fdd45551db6312bb28270cba74e275
 +              model.GetSubjectDnsNames());
    }
  }
- 
+
 +TEST(X509CertificateModel, MtcIssuerAndDnsNames) {
 +  constexpr uint8_t kCaId[] = {0x81, 0xfd, 0x59, 0x01};
 +  net::MtcLogBuilder log(kCaId, /*log_number=*/1);
@@ -3041,7 +3087,7 @@ index 230b1e977fed8671df364821374a65de8099766c..74fdd45551db6312bb28270cba74e275
    EXPECT_EQ("trustAnchorID=32473.1", model.GetTitle());
 +  EXPECT_EQ("32473.1", model.GetIssuerTrustAnchorId());
  }
- 
+
  TEST(X509CertificateModel, InvalidRelativeOidNameValue) {
 @@ -762,6 +870,7 @@ TEST(X509CertificateModel, InvalidRelativeOidNameValue) {
    ASSERT_TRUE(model.is_valid());
@@ -3052,7 +3098,7 @@ index 230b1e977fed8671df364821374a65de8099766c..74fdd45551db6312bb28270cba74e275
    EXPECT_EQ("1.3.6.1.5.5.7.25.3=#81FD", model.GetTitle());
  }
 @@ -775,6 +884,7 @@ TEST(X509CertificateModel, UnsignedSignatureAlgorithm) {
- 
+
    x509_certificate_model::X509CertificateModel model(std::move(cert));
    ASSERT_TRUE(model.is_valid());
 +  EXPECT_EQ("ML-DSA-44", model.ProcessSecAlgorithmSubjectPublicKey());
@@ -3064,12 +3110,12 @@ index a6d969df56d13d94eaa968934f909d6fd23b5f2f..fa339dd832a5375431e50c449c8fe227
 --- a/chrome/install_static/chromium_install_modes.h
 +++ b/chrome/install_static/chromium_install_modes.h
 @@ -21,7 +21,7 @@ inline constexpr wchar_t kCompanyPathName[] = L"";
- 
+
  // The brand-specific product name to be included as a component of the install
  // and user data directory paths.
 -inline constexpr wchar_t kProductPathName[] = L"Chromium";
 +inline constexpr wchar_t kProductPathName[] = L"Boreal";
- 
+
  // The brand-specific safe browsing client name.
  inline constexpr char kSafeBrowsingName[] = "chromium";
 @@ -54,15 +54,15 @@ inline constexpr auto kInstallModes = std::to_array<InstallConstants>({
@@ -3101,13 +3147,13 @@ index 13154e1cb5f676cc8fe13453bf99140a6c8a38b7..db920ce69626aa53f33f17c497c0a49d
 +++ b/chrome/installer/launcher_support/chrome_launcher_support.cc
 @@ -32,7 +32,7 @@ const wchar_t kInstallationRegKey[] = L"Software\\Chromium";
  #endif
- 
+
  // Copied from util_constants.cc.
 -const wchar_t kChromeExe[] = L"chrome.exe";
 +const wchar_t kChromeExe[] = L"Borealchromium.exe";
  const wchar_t kUninstallStringField[] = L"UninstallString";
  const wchar_t kVersionStringField[] = L"pv";
- 
+
 diff --git a/chrome/installer/linux/debian/build_boreal.py b/chrome/installer/linux/debian/build_boreal.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..91e9315cca24eca1dc0a24e9dfc5bc2b77228aa2
@@ -3324,7 +3370,7 @@ index 0000000000000000000000000000000000000000..91e9315cca24eca1dc0a24e9dfc5bc2b
 +    print(package(args.build.resolve(), args.output.resolve()))
 diff --git a/chrome/installer/linux/debian/build_boreal_test.py b/chrome/installer/linux/debian/build_boreal_test.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..7531a3c4a054e6b4d6f3615dd8bb73ef956970d7
+index 0000000000000000000000000000000000000000..bb3aebeb85d113cbb55f3e94b0fc55fa216c39c7
 --- /dev/null
 +++ b/chrome/installer/linux/debian/build_boreal_test.py
 @@ -0,0 +1,41 @@
@@ -3343,7 +3389,7 @@ index 0000000000000000000000000000000000000000..7531a3c4a054e6b4d6f3615dd8bb73ef
 +class VersionTest(unittest.TestCase):
 +    def test_debian_revision(self):
 +        self.assertEqual(package_version(
-+            '#define BOREAL_PRODUCT_VERSION_STRING "0.1.2"'), '0.1.2-1')
++            '#define BOREAL_PRODUCT_VERSION_STRING "0.1.3"'), '0.1.3-1')
 +        with self.assertRaises(ValueError):
 +            package_version('#define BOREAL_PRODUCT_VERSION_STRING "0.1"')
 +
@@ -3436,7 +3482,7 @@ index 45421f09fb50069e4f9c959e1439832595a5b9cc..cdc7a46752acb584eacf351f3cd6f390
 @@ -150,6 +151,27 @@ IN_PROC_BROWSER_TEST_F(CertificateViewerUITest, CommonName) {
    RunTestCase("CommonName");
  }
- 
+
 +class CertificateViewerUIMtcTest : public CertificateViewerUITest {
 + protected:
 +  bssl::UniquePtr<CRYPTO_BUFFER> GetCerts() override {
@@ -3466,7 +3512,7 @@ index 462436e06f66977af3d26339d840f0651530e383..8bf30f9a9b5b7b648762f25f5394808a
 --- a/chrome/test/data/webui/certificate_viewer_dialog/certificate_viewer_dialog_test.ts
 +++ b/chrome/test/data/webui/certificate_viewer_dialog/certificate_viewer_dialog_test.ts
 @@ -94,6 +94,22 @@ suite('CertificateViewer', function() {
- 
+
      assertEquals(
          'www.google.com', getRequiredElement('issued-cn').textContent);
 +    assertFalse(isVisible(getRequiredElement('issuer-trust-anchor-id')));
@@ -3486,7 +3532,7 @@ index 462436e06f66977af3d26339d840f0651530e383..8bf30f9a9b5b7b648762f25f5394808a
 +    assertFalse(isVisible(getRequiredElement('issuer-cn')));
 +    assertFalse(isVisible(getRequiredElement('issued-cn')));
    });
- 
+
    test('Details', async function() {
 diff --git a/components/strings/BUILD.gn b/components/strings/BUILD.gn
 index bae5e3fb5c0be7d576b64776b575be65827e211f..f88d42cc0d1f51575df4cfa22c41ac8d293c7da0 100644
@@ -3494,17 +3540,17 @@ index bae5e3fb5c0be7d576b64776b575be65827e211f..f88d42cc0d1f51575df4cfa22c41ac8d
 +++ b/components/strings/BUILD.gn
 @@ -99,6 +99,9 @@ grit_strings("components_strings") {
                              [ "components_strings_{{source_name_part}}.xtb" ])
- 
+
    defines = components_strings_grit_defines
 +  if (branding_path_product == "chromium" && !is_chrome_for_testing_branded) {
 +    defines += [ "boreal_product_name" ]
 +  }
- 
+
    outputs = [ "grit/components_strings.h" ]
    if (is_android) {
 @@ -114,6 +117,9 @@ if (is_android) {
  }
- 
+
  grit_strings("components_branded_strings") {
 +  if (branding_path_product == "chromium" && !is_chrome_for_testing_branded) {
 +    defines = [ "boreal_product_name" ]
@@ -3514,7 +3560,7 @@ index bae5e3fb5c0be7d576b64776b575be65827e211f..f88d42cc0d1f51575df4cfa22c41ac8d
            xtb_locales,
 @@ -206,6 +212,9 @@ if (is_android) {
  }
- 
+
  grit_strings("privacy_sandbox_strings") {
 +  if (branding_path_product == "chromium" && !is_chrome_for_testing_branded) {
 +    defines = [ "boreal_product_name" ]
@@ -3524,14 +3570,14 @@ index bae5e3fb5c0be7d576b64776b575be65827e211f..f88d42cc0d1f51575df4cfa22c41ac8d
            xtb_locales,
 diff --git a/docs/mtc_ldp_private_policy.md b/docs/mtc_ldp_private_policy.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..1be01a867c9c37901b67606007b836c1c9a28e61
+index 0000000000000000000000000000000000000000..0839e42a3a192581a16dd547868f7bfebae2177a
 --- /dev/null
 +++ b/docs/mtc_ldp_private_policy.md
-@@ -0,0 +1,261 @@
+@@ -0,0 +1,289 @@
 +# MTC trust in Boreal
 +
 +> [!WARNING]
-+> **Use Boreal only in an isolated test environment.** Boreal 0.1.2 enables
++> **Use Boreal only in an isolated test environment.** Boreal 0.1.3 enables
 +> Chromium's test-only MTC roots by default on Linux and Windows. A test
 +> issuer may be able to impersonate an HTTPS site and read or change its
 +> traffic. Keep personal data, passwords and everyday browsing out of Boreal.
@@ -3563,23 +3609,51 @@ index 0000000000000000000000000000000000000000..1be01a867c9c37901b67606007b836c1
 +then refresh the diagnostics. The choice is in memory for this network
 +context and applies only to the demo site on port 443.
 +
-+Boreal supplies two public trust anchors in memory. The MTC issuer can
-+authenticate valid server certificates for any subscriber DNS name covered
-+by the leaf SAN. It cannot authenticate conventional certificate chains.
-+The separate HTTPS root applies only to `ldp-mtc-demo.borealcryptosystems.com`.
-+The offline root signs the MTC issuer and is not added as a general browser
-+trust anchor. The profile still accepts user
-+trust settings, including explicit distrust. The system context and private
-+browsing contexts do not receive these built-in roots.
++The browser loads the MTC issuer in memory. The offline root that signed
++it is not a general browser trust anchor. Explicit distrust still applies.
++Private browsing and system network contexts do not receive the demo policy.
 +
-+Each online verification under the bundled MTC issuer fetches the full DER
-+CRL from https://ldp-mtc-demo.borealcryptosystems.com/issuer.crl over HTTPS.
-+The request omits credentials, rejects redirects and private destinations,
-+bypasses caches and proxies, and disables recursive certificate fetches.
-+The CRL must have the expected issuer, a valid signature and a current
-+validity interval. A network error, a revoked serial or a stale or invalid
-+CRL prevents acceptance. The request transmits no serial. Existing live TLS
-+connections are not actively disconnected on a later revocation.
++The regular demo profile requires an MTC from the bundled issuer for
++`mtc-demo`, `acme-mtc-demo`, `mirror-mtc-demo` and `ldp-mtc-demo` under
++`borealcryptosystems.com`. The site supports standalone and landmark-relative
++certificates. Each of the three services must present a standalone MTC with
++an ML-DSA-87 key, an exact DNS SAN and the required CA and mirror signatures.
++There is no separate transport root or conventional certificate fallback for
++these names. Other subscribers retain their normal name and trust checks.
++
++For each online verification under this issuer, Boreal sends a GET to
++`http://ldp-mtc-demo.borealcryptosystems.com/issuer.crl` on port 80. Only
++this internal request uses the fixed HTTP exception. It sends no certificate
++serial, credentials or cookies. It rejects redirects and private destinations,
++bypasses proxies and the HTTP cache, and requires HTTP 200 with
++`application/pkix-crl` and a complete DER CRL of at most 3,144,960 bytes.
++
++Boreal checks the issuer, authority key identifier, extensions, CRL number,
++ML-DSA-44 signature, time interval and target serial. The profile stores the
++highest authenticated number, `thisUpdate` and the SHA-256 of the signed
++`TBSCertList` for this issuer. A new signature over the same content is valid.
++An older number or time, conflicting content at the same number, an unreadable
++record or a missing record in an initialized issuer directory blocks acceptance.
++The record survives restarts. It cannot replace an online check.
++
++An observer can see or block the HTTP request and can replay a still-current
++list until this profile has observed a newer one. A new profile or loss of all
++local state resets that protection. Time checks depend on the system clock.
++A revoked serial, expiry or failed download blocks verification. Existing TLS
++connections are not terminated by a subsequent revocation.
++
++Proofs use only `https://ldp-mtc-demo.borealcryptosystems.com/mtc/1/ldp`
++with the requested subtree range. The TLS connection uses the validated,
++still-current CRL in memory and disables recursive certificate fetches.
++A network-disabled standalone retry also needs this verified snapshot.
++Boreal separately verifies the LDPA0001 response, checkpoint signatures,
++freshness and binding to the requested interval. A trusted TLS connection
++alone cannot authenticate a checkpoint.
++
++See [RFC 5280, sections 5 and 8](https://www.rfc-editor.org/rfc/rfc5280#section-5),
++[RFC 2585, section 3](https://www.rfc-editor.org/rfc/rfc2585#section-3),
++[MTC-09, sections 7, 8 and 12.7](https://datatracker.ietf.org/doc/html/draft-ietf-plants-merkle-tree-certs-09#section-7)
++and [LDP-00, section 4](https://datatracker.ietf.org/doc/html/draft-ietf-plants-mtc-ldp-00#section-4).
 +
 +The compiled policy requires signatures from the CA and mirror. Automatic
 +mode advertises the CA ID and, while current, the authenticated group ID.
@@ -3796,14 +3870,14 @@ index 9fb23a962240180984114f340d275b4462a58487..6b532f7be09b7a0e8bd8b48a25f549bc
 @@ -2,6 +2,7 @@
  # Use of this source code is governed by a BSD-style license that can be
  # found in the LICENSE file.
- 
+
 +import("//build/config/chrome_build.gni")
  import("//build/config/locales.gni")
  import("//extensions/buildflags/buildflags.gni")
  import("//tools/grit/grit_rule.gni")
 @@ -9,6 +10,9 @@ import("//tools/grit/grit_rule.gni")
  assert(enable_extensions_core)
- 
+
  grit_strings("strings") {
 +  if (branding_path_product == "chromium" && !is_chrome_for_testing_branded) {
 +    defines = [ "boreal_product_name" ]
@@ -3907,9 +3981,9 @@ index 879f43c4d9c781e96e2b1141b2f43a51659b8d3b..c33639520b3ad62a298027a18d02a86f
 --- a/net/cert/caching_cert_verifier.cc
 +++ b/net/cert/caching_cert_verifier.cc
 @@ -23,8 +23,11 @@ const unsigned kMaxCacheEntries = 256;
- 
+
  }  // namespace
- 
+
 -CachingCertVerifier::CachingCertVerifier(std::unique_ptr<CertVerifier> verifier)
 -    : verifier_(std::move(verifier)), cache_(kMaxCacheEntries) {
 +CachingCertVerifier::CachingCertVerifier(std::unique_ptr<CertVerifier> verifier,
@@ -3928,9 +4002,9 @@ index 879f43c4d9c781e96e2b1141b2f43a51659b8d3b..c33639520b3ad62a298027a18d02a86f
 +    return verifier_->Verify(params, verify_result, std::move(callback),
 +                             out_req, net_log);
 +  }
- 
+
    requests_++;
- 
+
 diff --git a/net/cert/caching_cert_verifier.h b/net/cert/caching_cert_verifier.h
 index 9219dc83b38a3c0731b6ae609f61ad218966b7a2..f9205ca85898745c9b26cc22e39f7ff9861b9f48 100644
 --- a/net/cert/caching_cert_verifier.h
@@ -3942,12 +4016,12 @@ index 9219dc83b38a3c0731b6ae609f61ad218966b7a2..f9205ca85898745c9b26cc22e39f7ff9
 -  explicit CachingCertVerifier(std::unique_ptr<CertVerifier> verifier);
 +  explicit CachingCertVerifier(std::unique_ptr<CertVerifier> verifier,
 +                               bool private_mtc_policy = false);
- 
+
    CachingCertVerifier(const CachingCertVerifier&) = delete;
    CachingCertVerifier& operator=(const CachingCertVerifier&) = delete;
 @@ -65,6 +66,7 @@ class NET_EXPORT CachingCertVerifier : public CertVerifier,
    void RemoveObserver(CertVerifier::Observer* observer) override;
- 
+
   private:
 +  FRIEND_TEST_ALL_PREFIXES(CachingCertVerifierTest, PrivateMtcIsolation);
    FRIEND_TEST_ALL_PREFIXES(CachingCertVerifierTest, CacheHit);
@@ -3955,10 +4029,10 @@ index 9219dc83b38a3c0731b6ae609f61ad218966b7a2..f9205ca85898745c9b26cc22e39f7ff9
    FRIEND_TEST_ALL_PREFIXES(CachingCertVerifierTest, DifferentCACerts);
 @@ -149,6 +151,7 @@ class NET_EXPORT CachingCertVerifier : public CertVerifier,
    uint64_t requests() const { return requests_; }
- 
+
    std::unique_ptr<CertVerifier> verifier_;
 +  const bool private_mtc_policy_;
- 
+
    uint32_t config_id_ = 0u;
    CertVerificationCache cache_;
 diff --git a/net/cert/caching_cert_verifier_unittest.cc b/net/cert/caching_cert_verifier_unittest.cc
@@ -3976,7 +4050,7 @@ index 5b76be9953c71c7cadc2740cd604140b8dba7db2..40b8416af2891310823358bda4e269bb
 @@ -48,6 +49,37 @@ class CachingCertVerifierTest : public TestWithTaskEnvironment {
    CachingCertVerifier verifier_;
  };
- 
+
 +TEST_F(CachingCertVerifierTest, PrivateMtcIsolation) {
 +  constexpr uint8_t kCaId[] = {9, 8, 7};
 +  MtcLogBuilder log(kCaId, 1);
@@ -4013,10 +4087,10 @@ index 5b76be9953c71c7cadc2740cd604140b8dba7db2..40b8416af2891310823358bda4e269bb
    scoped_refptr<X509Certificate> test_cert(
 diff --git a/net/cert/cert_net_fetcher.cc b/net/cert/cert_net_fetcher.cc
 new file mode 100644
-index 0000000000000000000000000000000000000000..1cc474b21ab40f31915b63b673375cd9b1df22d2
+index 0000000000000000000000000000000000000000..20e464eb5ec7b6f13a08752b43db251690765c1a
 --- /dev/null
 +++ b/net/cert/cert_net_fetcher.cc
-@@ -0,0 +1,18 @@
+@@ -0,0 +1,22 @@
 +// Copyright 2026 BorealCryptosystems
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -4024,6 +4098,10 @@ index 0000000000000000000000000000000000000000..1cc474b21ab40f31915b63b673375cd9
 +#include "net/cert/cert_net_fetcher.h"
 +
 +namespace net {
++
++MtcDemoCrlState* CertNetFetcher::GetMtcDemoCrlState() {
++  return nullptr;
++}
 +
 +std::unique_ptr<CertNetFetcher::Request> CertNetFetcher::FetchMtcDemoCrl(int) {
 +  return nullptr;
@@ -4036,13 +4114,25 @@ index 0000000000000000000000000000000000000000..1cc474b21ab40f31915b63b673375cd9
 +
 +}  // namespace net
 diff --git a/net/cert/cert_net_fetcher.h b/net/cert/cert_net_fetcher.h
-index e0ab43f953845a132d90d910cc362f023f7a865f..a172cc99554d43bb93389cac4e2fb53e769889f0 100644
+index e0ab43f953845a132d90d910cc362f023f7a865f..22cbb25cbc3f54a3dd8610a53e75a730116b4ade 100644
 --- a/net/cert/cert_net_fetcher.h
 +++ b/net/cert/cert_net_fetcher.h
-@@ -82,6 +82,22 @@ class NET_EXPORT CertNetFetcher
+@@ -18,6 +18,8 @@ class GURL;
+
+ namespace net {
+
++class MtcDemoCrlState;
++
+ // CertNetFetcher is a synchronous interface for fetching AIA URLs and CRL
+ // URLs. It is shared between a caller thread (which starts and waits for
+ // fetches), and a network thread (which does the actual fetches). It can be
+@@ -82,6 +84,25 @@ class NET_EXPORT CertNetFetcher
        int timeout_milliseconds,
        int max_response_bytes) = 0;
- 
+
++  // The demo cannot accept a CRL without its profile's persistence broker.
++  virtual MtcDemoCrlState* GetMtcDemoCrlState();
++
 +  // Fetches the full signed CRL at the fixed demonstration endpoint. This
 +  // cannot follow a URI supplied by a certificate or an external policy.
 +  [[nodiscard]] virtual std::unique_ptr<Request> FetchMtcDemoCrl(
@@ -4061,7 +4151,7 @@ index e0ab43f953845a132d90d910cc362f023f7a865f..a172cc99554d43bb93389cac4e2fb53e
 +
   protected:
    virtual ~CertNetFetcher() = default;
- 
+
 diff --git a/net/cert/cert_verifier.cc b/net/cert/cert_verifier.cc
 index 04fada42cca273fad8fabb8f6fa062d028b1a8f5..94ba0ed899ba7cb93189596751c4adf862df75d9 100644
 --- a/net/cert/cert_verifier.cc
@@ -4071,9 +4161,9 @@ index 04fada42cca273fad8fabb8f6fa062d028b1a8f5..94ba0ed899ba7cb93189596751c4adf8
  #include "third_party/boringssl/src/include/openssl/pool.h"
  #include "third_party/boringssl/src/include/openssl/sha.h"
 +#include "third_party/boringssl/src/pki/signature_algorithm.h"
- 
+
  namespace net {
- 
+
 +scoped_refptr<CertVerifyProc>
 +CertVerifierWithUpdatableProc::GetMtcVerifyProc() {
 +  return nullptr;
@@ -4088,7 +4178,7 @@ index 04fada42cca273fad8fabb8f6fa062d028b1a8f5..94ba0ed899ba7cb93189596751c4adf8
 +}
 +
  namespace {
- 
+
  class DefaultCertVerifyProcFactory : public net::CertVerifyProcFactory {
 diff --git a/net/cert/cert_verifier.h b/net/cert/cert_verifier.h
 index d6286a813646b9bce4a9abf9ba216097c1c8402f..94bc617899a9aa04cbd2d19b91bda69dc1f52d84 100644
@@ -4097,7 +4187,7 @@ index d6286a813646b9bce4a9abf9ba216097c1c8402f..94bc617899a9aa04cbd2d19b91bda69d
 @@ -128,6 +128,11 @@ class NET_EXPORT CertVerifier {
      RequestParams(const RequestParams& other);
      ~RequestParams();
- 
+
 +    // Unknown algorithms cannot safely be classified as conventional X.509.
 +    bool RequiresFreshMtcVerification() const;
 +    // Per-request lower bound, never used as a cache key.
@@ -4111,7 +4201,7 @@ index d6286a813646b9bce4a9abf9ba216097c1c8402f..94bc617899a9aa04cbd2d19b91bda69d
      std::string ocsp_response_;
      std::string sct_list_;
 +    uint64_t mtc_time_floor_ = 0;
- 
+
      // Used to optimize sorting/indexing comparisons.
      std::string key_;
 @@ -231,6 +237,8 @@ class NET_EXPORT CertVerifier {
@@ -4128,15 +4218,15 @@ index 9946e73152483ee340eebbe5aed63418461394cc..b50182daeac9917289c2dc50c31c414a
 --- a/net/cert/cert_verify_proc.cc
 +++ b/net/cert/cert_verify_proc.cc
 @@ -75,6 +75,10 @@
- 
+
  namespace net {
- 
+
 +std::vector<MtcAuthorityStatus> CertVerifyProc::GetPrivateMtcAuthorities() {
 +  return {};
 +}
 +
  namespace {
- 
+
  // Constants used to build histogram names
 @@ -445,7 +449,8 @@ int CertVerifyProc::Verify(X509Certificate* cert,
                             const std::string& sct_list,
@@ -4147,19 +4237,19 @@ index 9946e73152483ee340eebbe5aed63418461394cc..b50182daeac9917289c2dc50c31c414a
 +                           uint64_t mtc_time_floor) {
    CHECK(cert);
    CHECK(verify_result);
- 
+
 @@ -463,6 +468,7 @@ int CertVerifyProc::Verify(X509Certificate* cert,
                                                  base::BlockingType::MAY_BLOCK);
- 
+
    verify_result->Reset();
 +  verify_result->mtc.observed_seconds = mtc_time_floor;
    verify_result->verified_cert = cert;
- 
+
    int rv = VerifyInternal(cert, hostname, ocsp_response, sct_list, flags,
 @@ -562,6 +568,17 @@ int CertVerifyProc::Verify(X509Certificate* cert,
  #endif  // !BUILDFLAG(CRONET_BUILD)
    }
- 
+
 +  if (rv != ERR_CERT_AUTHORITY_INVALID ||
 +      (verify_result->cert_status & CERT_STATUS_ALL_ERRORS) !=
 +          CERT_STATUS_AUTHORITY_INVALID) {
@@ -4189,7 +4279,7 @@ index 64d04eb66a03565c4dfe4d7015b2413d5c94e02c..5645c90190b572e6825c3cc99c9f513b
 @@ -136,6 +137,14 @@ class NET_EXPORT CertVerifyProc
      InstanceParams(InstanceParams&&);
      InstanceParams& operator=(InstanceParams&& other);
- 
+
 +    // A private MTC policy never installs a trust anchor. The corresponding
 +    // anchor must already be trusted by the existing platform trust store.
 +    bool enforce_private_mtc_policy = false;
@@ -4216,17 +4306,17 @@ index 64d04eb66a03565c4dfe4d7015b2413d5c94e02c..5645c90190b572e6825c3cc99c9f513b
 -             const NetLogWithSource& net_log);
 +             const NetLogWithSource& net_log,
 +             uint64_t mtc_time_floor = 0);
- 
+
    // Performs 2-QWAC verification, if implemented by the subclass. Returns
    // the verified 2-QWAC chain if `binding` is a valid 2-QWAC binding that
 diff --git a/net/cert/cert_verify_proc_builtin.cc b/net/cert/cert_verify_proc_builtin.cc
-index 7a582838cf324dd5436fff38573aca11e7fc4439..8b87d10ad8b80f9306ac576118a5bfc9e0e0abb1 100644
+index 7a582838cf324dd5436fff38573aca11e7fc4439..440891ccff7f1ca666d2215c6b5e408f25a3282b 100644
 --- a/net/cert/cert_verify_proc_builtin.cc
 +++ b/net/cert/cert_verify_proc_builtin.cc
 @@ -4,11 +4,13 @@
- 
+
  #include "net/cert/cert_verify_proc_builtin.h"
- 
+
 +#include <algorithm>
  #include <cstdint>
  #include <memory>
@@ -4235,7 +4325,7 @@ index 7a582838cf324dd5436fff38573aca11e7fc4439..8b87d10ad8b80f9306ac576118a5bfc9
  #include <string_view>
 +#include <utility>
  #include <vector>
- 
+
  #include "base/containers/span.h"
 @@ -40,6 +42,11 @@
  #include "net/cert/internal/cert_issuer_source_aia.h"
@@ -4271,7 +4361,7 @@ index 7a582838cf324dd5436fff38573aca11e7fc4439..8b87d10ad8b80f9306ac576118a5bfc9
 @@ -368,7 +382,91 @@ class CertVerifyProcTrustStore {
      }
    }
- 
+
 -  bssl::TrustStore* trust_store() { return &trust_store_; }
 +  bssl::TrustStore* trust_store() { return &mtc_overlay_; }
 +
@@ -4358,13 +4448,13 @@ index 7a582838cf324dd5436fff38573aca11e7fc4439..8b87d10ad8b80f9306ac576118a5bfc9
 +    }
 +    return std::nullopt;
 +  }
- 
+
    bool IsKnownRoot(const bssl::ParsedCertificate* trust_anchor) const {
      if (TestRootCerts::HasInstance() &&
 @@ -378,6 +476,10 @@ class CertVerifyProcTrustStore {
      return system_trust_store_->IsKnownRoot(trust_anchor);
    }
- 
+
 +  bool IsSystemKnownRoot(const bssl::ParsedCertificate* trust_anchor) const {
 +    return system_trust_store_->IsKnownRoot(trust_anchor);
 +  }
@@ -4374,7 +4464,7 @@ index 7a582838cf324dd5436fff38573aca11e7fc4439..8b87d10ad8b80f9306ac576118a5bfc9
      const bssl::ParsedCertificate* trusted_cert = path.GetTrustedCert();
 @@ -437,9 +539,51 @@ class CertVerifyProcTrustStore {
  #endif
- 
+
   private:
 +  class MtcOverlay final : public bssl::TrustStore {
 +   public:
@@ -4422,7 +4512,7 @@ index 7a582838cf324dd5436fff38573aca11e7fc4439..8b87d10ad8b80f9306ac576118a5bfc9
    bssl::TrustStoreCollection trust_store_;
 +  MtcOverlay mtc_overlay_;
  };
- 
+
  // Enum for whether path building is attempting to verify a certificate as EV or
 @@ -574,7 +718,30 @@ class PathBuilderDelegateImpl : public bssl::SimplePathBuilderDelegate {
      // This method is called before CheckPathAfterVerificationImpl, so the
@@ -4469,12 +4559,12 @@ index 7a582838cf324dd5436fff38573aca11e7fc4439..8b87d10ad8b80f9306ac576118a5bfc9
  #endif
 +    return trust_store_->GetLocalMtcMirrorPublicKey(cosigner_id);
    }
- 
+
   private:
 @@ -1258,6 +1426,37 @@ class CertVerifyProcBuiltin : public CertVerifyProc {
   protected:
    ~CertVerifyProcBuiltin() override;
- 
+
 +  std::vector<MtcAuthorityStatus> GetPrivateMtcAuthorities() override {
 +    if (!enforce_private_mtc_policy_ ||
 +        !base::FeatureList::IsEnabled(features::kVerifyMTCs)) {
@@ -4508,12 +4598,11 @@ index 7a582838cf324dd5436fff38573aca11e7fc4439..8b87d10ad8b80f9306ac576118a5bfc9
 +
   private:
    void LogChromeRootStoreVersion(const NetLogWithSource& net_log);
- 
-@@ -1298,6 +1497,13 @@ class CertVerifyProcBuiltin : public CertVerifyProc {
+
+@@ -1298,6 +1497,12 @@ class CertVerifyProcBuiltin : public CertVerifyProc {
    std::vector<net::CertVerifyProc::CertificateWithConstraints>
        additional_constraints_;
    bssl::TrustStoreInMemory additional_trust_store_;
-+  MtcDemoCrlState demo_crls_;
 +  // The built-in group is a negotiation hint and a consistency pin. Unlike
 +  // an administrator-installed subtree, it cannot replace an LDP checkpoint.
 +  std::optional<MtcTrustedLandmark> demo_landmark_;
@@ -4522,8 +4611,8 @@ index 7a582838cf324dd5436fff38573aca11e7fc4439..8b87d10ad8b80f9306ac576118a5bfc9
 +  std::vector<MtcLdpAuthorityPolicy> mtc_policies_;
    const std::optional<network_time::TimeTracker> time_tracker_;
  };
- 
-@@ -1315,8 +1521,29 @@ CertVerifyProcBuiltin::CertVerifyProcBuiltin(
+
+@@ -1315,8 +1520,29 @@ CertVerifyProcBuiltin::CertVerifyProcBuiltin(
        ct_policy_enforcer_(std::move(ct_policy_enforcer)),
        require_ct_delegate_(instance_params.require_ct_delegate),
        system_trust_store_(std::move(system_trust_store)),
@@ -4550,19 +4639,45 @@ index 7a582838cf324dd5436fff38573aca11e7fc4439..8b87d10ad8b80f9306ac576118a5bfc9
 +      }
 +    }
 +  }
- 
+
    NetLogWithSource net_log =
        NetLogWithSource::Make(net::NetLogSourceType::CERT_VERIFY_PROC_CREATED);
-@@ -1848,8 +2075,113 @@ int CertVerifyProcBuiltin::VerifyInternal(X509Certificate* input_cert,
+@@ -1848,8 +2074,142 @@ int CertVerifyProcBuiltin::VerifyInternal(X509Certificate* input_cert,
    bssl::CertIssuerSourceStatic intermediates;
    AddIntermediatesToIssuerSource(input_cert, &intermediates, net_log);
- 
+
 -  CertVerifyProcTrustStore trust_store(system_trust_store_.get(),
 -                                       &additional_trust_store_);
 +  using MtcResult = MtcVerificationDiagnostic::Result;
 +  auto& diagnostic = verify_result->mtc;
 +  const bool mtc =
 +      target->signature_algorithm() == bssl::SignatureAlgorithm::kMtcProof;
++  const bool protected_name =
++      use_boreal_demo_ && mtc_demo::RequiresIssuer(hostname);
++  const bool demo_service =
++      use_boreal_demo_ && mtc_demo::RequiresStandalone(hostname);
++  if (protected_name && (!mtc || mtc_policies_.size() != 1)) {
++    verify_result->cert_status |= CERT_STATUS_AUTHORITY_INVALID;
++    return ERR_CERT_AUTHORITY_INVALID;
++  }
++  if (demo_service) {
++    std::vector<std::string> names;
++    bssl::UniquePtr<EVP_PKEY> key;
++    if (!input_cert->GetSubjectAltName(&names, nullptr) ||
++        !std::ranges::any_of(names,
++                             [&](const auto& name) {
++                               return base::EqualsCaseInsensitiveASCII(
++                                   name, hostname);
++                             }) ||
++        !bssl::ParsePublicKey(target->tbs().spki_tlv, &key) ||
++        EVP_PKEY_id(key.get()) != EVP_PKEY_ML_DSA_87) {
++      verify_result->cert_status |= CERT_STATUS_INVALID;
++      return ERR_CERT_INVALID;
++    }
++  }
++  auto* demo_crls = use_boreal_demo_ && net_fetcher_
++                        ? net_fetcher_->GetMtcDemoCrlState()
++                        : nullptr;
 +  const int64_t verification_seconds = base::Time::Now().ToTimeT();
 +  if (mtc) {
 +    diagnostic.result = enforce_private_mtc_policy_
@@ -4617,11 +4732,14 @@ index 7a582838cf324dd5436fff38573aca11e7fc4439..8b87d10ad8b80f9306ac576118a5bfc9
 +      if (use_boreal_demo_ && input_cert->VerifyNameMatch(hostname)) {
 +        const bool offline =
 +            flags & CertVerifyProc::VERIFY_DISABLE_NETWORK_FETCHES;
-+        if (offline || demo_crls_.Publish(FetchDemoCrl(
-+                           *policy.anchor, net_fetcher_.get(), deadline,
-+                           policy.timeout_milliseconds))) {
++        if (demo_crls &&
++            (offline || demo_crls->Publish(
++                            FetchDemoCrl(*policy.anchor, net_fetcher_.get(),
++                                         deadline, policy.timeout_milliseconds),
++                            deadline))) {
 +          diagnostic.observed_seconds = trust_store.CurrentPolicyTimeSeconds();
-+          active_crl = demo_crls_.Current(diagnostic.observed_seconds);
++          active_crl =
++              demo_crls->Current(diagnostic.observed_seconds, deadline);
 +        }
 +      }
 +      if (!active_crl ||
@@ -4647,7 +4765,7 @@ index 7a582838cf324dd5436fff38573aca11e7fc4439..8b87d10ad8b80f9306ac576118a5bfc9
 +                                                            source->subtree));
 +      diagnostic.quorum =
 +          HasVerifiableMtcProofQuorum(*target, *source, policy.verifier);
-+      if (ldp_transport && !diagnostic.quorum) {
++      if ((ldp_transport || demo_service) && !diagnostic.quorum) {
 +        diagnostic.result = MtcResult::kTransportNeedsProof;
 +        verify_result->cert_status |= CERT_STATUS_AUTHORITY_INVALID;
 +        return ERR_CERT_AUTHORITY_INVALID;
@@ -4666,10 +4784,10 @@ index 7a582838cf324dd5436fff38573aca11e7fc4439..8b87d10ad8b80f9306ac576118a5bfc9
 +      break;
 +    }
 +  }
- 
+
    // Get the global dependencies.
    const EVRootCAMetadata* ev_metadata = EVRootCAMetadata::GetInstance();
-@@ -1940,6 +2272,92 @@ int CertVerifyProcBuiltin::VerifyInternal(X509Certificate* input_cert,
+@@ -1940,6 +2300,96 @@ int CertVerifyProcBuiltin::VerifyInternal(X509Certificate* input_cert,
        input_cert, hostname, best_path_possibly_invalid,
        cur_attempt.verification_type, checked_revocation_for_some_path,
        &trust_store, verify_result);
@@ -4677,11 +4795,13 @@ index 7a582838cf324dd5436fff38573aca11e7fc4439..8b87d10ad8b80f9306ac576118a5bfc9
 +    const auto* root = best_path_possibly_invalid
 +                           ? best_path_possibly_invalid->GetTrustedCert()
 +                           : nullptr;
-+    if (root &&
-+        !mtc_demo::AllowsAnchor(
-+            base::as_string_view(root->der_cert()),
-+            base::as_string_view(mtc_policies_.front().anchor->der_cert()),
-+            hostname, mtc)) {
++    if ((protected_name &&
++         (!root || !candidate || trust_store.IsSystemKnownRoot(root))) ||
++        (root &&
++         !mtc_demo::AllowsAnchor(
++             base::as_string_view(root->der_cert()),
++             base::as_string_view(mtc_policies_.front().anchor->der_cert()),
++             hostname, mtc))) {
 +      verify_result->cert_status |= CERT_STATUS_AUTHORITY_INVALID;
 +      return ERR_CERT_AUTHORITY_INVALID;
 +    }
@@ -4695,9 +4815,11 @@ index 7a582838cf324dd5436fff38573aca11e7fc4439..8b87d10ad8b80f9306ac576118a5bfc9
 +    if (anchor && trust_store.IsSystemKnownRoot(anchor)) {
 +      diagnostic = {};
 +    } else if (candidate) {
-+      const auto now = diagnostic.observed_seconds;
++      auto now = diagnostic.observed_seconds;
 +      if (use_boreal_demo_ && active_crl) {
-+        active_crl = demo_crls_.Current(now);
++        active_crl = demo_crls ? demo_crls->Current(now, deadline) : nullptr;
++        now = diagnostic.observed_seconds =
++            trust_store.CurrentPolicyTimeSeconds();
 +      }
 +      const auto crl = active_crl ? active_crl->Check(*target, now)
 +                                  : MtcPrivateCrlStatus::kInvalid;
@@ -4779,7 +4901,7 @@ index 53a35b5824bf3b397a5be6fe301ac4da1ffb5b8c..7715381a00beb1539bb5a3dd161fa357
    // chain.
    CertStatus cert_status = 0;
 +  MtcVerificationDiagnostic mtc;
- 
+
    // If the certificate was successfully verified then this contains the
    // hashes for all of the SubjectPublicKeyInfos of the chain (target,
 diff --git a/net/cert/coalescing_cert_verifier.cc b/net/cert/coalescing_cert_verifier.cc
@@ -4788,7 +4910,7 @@ index ec643b516ba3d9afe651b39130d2b2cb801c6488..0885033751683a3067e3124951ea71c7
 +++ b/net/cert/coalescing_cert_verifier.cc
 @@ -389,8 +389,9 @@ void CoalescingCertVerifier::Request::OnJobAbort() {
  }
- 
+
  CoalescingCertVerifier::CoalescingCertVerifier(
 -    std::unique_ptr<CertVerifier> verifier)
 -    : verifier_(std::move(verifier)) {
@@ -4797,17 +4919,17 @@ index ec643b516ba3d9afe651b39130d2b2cb801c6488..0885033751683a3067e3124951ea71c7
 +    : verifier_(std::move(verifier)), private_mtc_policy_(private_mtc_policy) {
    verifier_->AddObserver(this);
  }
- 
+
 @@ -408,6 +409,10 @@ int CoalescingCertVerifier::Verify(
    DCHECK(!callback.is_null());
- 
+
    out_req->reset();
 +  if (private_mtc_policy_ && params.RequiresFreshMtcVerification()) {
 +    return verifier_->Verify(params, verify_result, std::move(callback),
 +                             out_req, net_log);
 +  }
    ++requests_;
- 
+
    Job* job = FindJob(params);
 diff --git a/net/cert/coalescing_cert_verifier.h b/net/cert/coalescing_cert_verifier.h
 index 5a2d6deb924dddc065e1daf6a81bc706873f1893..94be54d0941388bac873031850cb2d46b483a6a8 100644
@@ -4820,15 +4942,15 @@ index 5a2d6deb924dddc065e1daf6a81bc706873f1893..94be54d0941388bac873031850cb2d46
 -  explicit CoalescingCertVerifier(std::unique_ptr<CertVerifier> verifier);
 +  explicit CoalescingCertVerifier(std::unique_ptr<CertVerifier> verifier,
 +                                  bool private_mtc_policy = false);
- 
+
    CoalescingCertVerifier(const CoalescingCertVerifier&) = delete;
    CoalescingCertVerifier& operator=(const CoalescingCertVerifier&) = delete;
 @@ -82,6 +83,7 @@ class NET_EXPORT CoalescingCertVerifier : public CertVerifier,
    std::vector<std::unique_ptr<Job>> inflight_jobs_;
- 
+
    std::unique_ptr<CertVerifier> verifier_;
 +  const bool private_mtc_policy_;
- 
+
    uint64_t requests_ = 0;
    uint64_t inflight_joins_ = 0;
 diff --git a/net/cert/internal/trust_store_chrome_unittest.cc b/net/cert/internal/trust_store_chrome_unittest.cc
@@ -4867,21 +4989,17 @@ index d15b71ff606406b8170ec13d239bb24b20ee7b01..9622b4e9c87e58074aa7be7781003914
      SCOPED_TRACE(use_test_roots);
 diff --git a/net/cert/mtc_demo.cc b/net/cert/mtc_demo.cc
 new file mode 100644
-index 0000000000000000000000000000000000000000..974a23e28b0879123d6f937cf03c44ab139e6cc1
+index 0000000000000000000000000000000000000000..d81272400dc3e60e2f43a9b176f10904329fb176
 --- /dev/null
 +++ b/net/cert/mtc_demo.cc
-@@ -0,0 +1,261 @@
+@@ -0,0 +1,255 @@
 +// Copyright 2026 BorealCryptosystems
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
 +
 +#include "net/cert/mtc_demo.h"
 +
-+#include <string>
-+
-+#include "base/base64.h"
-+#include "base/check.h"
-+#include "base/no_destructor.h"
++#include "base/strings/string_util.h"
 +
 +namespace net::mtc_demo {
 +
@@ -5097,22 +5215,24 @@ index 0000000000000000000000000000000000000000..974a23e28b0879123d6f937cf03c44ab
 +  return kPolicy;
 +}
 +
-+std::string_view TransportRootDer() {
-+  static constexpr char kRoot[] =
-+      "MIIBkDCCATWgAwIBAgIUPzwik+WQW8YtyT+wvNah970WZ2swCgYIKoZIzj0EAwIwJDEi"
-+      "MCAGA1UEAxMZYm9yZWFsLW10Yy0wOSBzZXJ2aWNlIFRMUzAeFw0yNjEyMjAxMDMwNDVa"
-+      "Fw0yNzEyMzEyMzU5NTlaMCQxIjAgBgNVBAMTGWJvcmVhbC1tdGMtMDkgc2VydmljZSBU"
-+      "TFMwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQjNe3EKKEziak7i9S4zpMqmduh2A0+"
-+      "2iggwEKgCTlPlfXSqC0j4MZrElS+QGBE8G0TyrLQ8zHBR0OFvglKVDb9o0UwQzAOBgNV"
-+      "HQ8BAf8EBAMCAQYwEgYDVR0TAQH/BAgwBgEB/wIBATAdBgNVHQ4EFgQU9A88LoZNLE8Y"
-+      "gZm29kEEqshrPKAwCgYIKoZIzj0EAwIDSQAwRgIhAJP98vC1eMJH530bkHYNG3/3Tyjt"
-+      "4I3vcv5FT0TGjfjeAiEAo99CuGbuX1Gnu8wjtYKvjujE/AFsagNlmNELggRt8Rs=";
-+  static const base::NoDestructor<std::string> der([] {
-+    std::string result;
-+    CHECK(base::Base64Decode(kRoot, &result));
-+    return result;
-+  }());
-+  return *der;
++namespace {
++
++bool Matches(std::string_view hostname, std::string_view name) {
++  if (hostname.ends_with('.')) {
++    hostname.remove_suffix(1);
++  }
++  return base::EqualsCaseInsensitiveASCII(hostname, name);
++}
++
++}  // namespace
++
++bool RequiresStandalone(std::string_view hostname) {
++  return Matches(hostname, kDistribution) || Matches(hostname, kAcme) ||
++         Matches(hostname, kMirror);
++}
++
++bool RequiresIssuer(std::string_view hostname) {
++  return Matches(hostname, kSite) || RequiresStandalone(hostname);
 +}
 +
 +bool AllowsAnchor(std::string_view anchor_der,
@@ -5124,20 +5244,16 @@ index 0000000000000000000000000000000000000000..974a23e28b0879123d6f937cf03c44ab
 +    // The MTC issuer must never become a general-purpose X.509 root.
 +    return mtc && !hostname.empty();
 +  }
-+  if (anchor_der == TransportRootDer()) {
-+    return !mtc && hostname == kDistribution;
-+  }
-+  // All other roots retain their own trust decisions and constraints.
-+  return true;
++  return !RequiresIssuer(hostname);
 +}
 +
 +}  // namespace net::mtc_demo
 diff --git a/net/cert/mtc_demo.h b/net/cert/mtc_demo.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..e68ce7faa4dd3d10ef2dd45e295431d16cda7efa
+index 0000000000000000000000000000000000000000..20caf549a7113c550fd317a2cbf5bdc9590bf936
 --- /dev/null
 +++ b/net/cert/mtc_demo.h
-@@ -0,0 +1,33 @@
+@@ -0,0 +1,37 @@
 +// Copyright 2026 BorealCryptosystems
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -5154,15 +5270,19 @@ index 0000000000000000000000000000000000000000..e68ce7faa4dd3d10ef2dd45e295431d1
 +inline constexpr char kSite[] = "mtc-demo.borealcryptosystems.com";
 +inline constexpr char kDistribution[] = "ldp-mtc-demo.borealcryptosystems.com";
 +inline constexpr char kCrlUrl[] =
-+    "https://ldp-mtc-demo.borealcryptosystems.com/issuer.crl";
++    "http://ldp-mtc-demo.borealcryptosystems.com/issuer.crl";
++inline constexpr char kAcme[] = "acme-mtc-demo.borealcryptosystems.com";
++inline constexpr char kMirror[] = "mirror-mtc-demo.borealcryptosystems.com";
++
++NET_EXPORT bool RequiresIssuer(std::string_view hostname);
++NET_EXPORT bool RequiresStandalone(std::string_view hostname);
 +
 +// Public inputs compiled into Boreal. No certificate, policy or endpoint
 +// supplied by the peer can change these values.
 +NET_EXPORT std::string_view PolicyJson();
-+NET_EXPORT std::string_view TransportRootDer();
 +
-+// The MTC issuer authenticates subscriber proofs. The HTTPS transport
-+// root is restricted to the exact distribution host, excluding subdomains.
++// Protected demo hosts must chain to this exact issuer. Other subscribers
++// can use that issuer for MTCs, or their normal independent trust paths.
 +NET_EXPORT bool AllowsAnchor(std::string_view anchor_der,
 +                             std::string_view issuer_der,
 +                             std::string_view hostname,
@@ -7348,10 +7468,10 @@ index 0000000000000000000000000000000000000000..8ef8722eed7ef52ed5f30b63d0328750
 +#endif  // NET_CERT_MTC_LDP_VERIFY_H_
 diff --git a/net/cert/mtc_ldp_verify_unittest.cc b/net/cert/mtc_ldp_verify_unittest.cc
 new file mode 100644
-index 0000000000000000000000000000000000000000..e68f5a83a73ba1115293ad408ceaccad0f81e0ed
+index 0000000000000000000000000000000000000000..9e4985f0082608c09c29ee63c4ca4166ec0a8031
 --- /dev/null
 +++ b/net/cert/mtc_ldp_verify_unittest.cc
-@@ -0,0 +1,211 @@
+@@ -0,0 +1,215 @@
 +// Copyright 2026 BorealCryptosystems
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -7374,7 +7494,7 @@ index 0000000000000000000000000000000000000000..e68f5a83a73ba1115293ad408ceaccad
 +namespace net {
 +namespace {
 +
-+TEST(MtcDemoTest, SubscriberProofsAndIndependentTransportRoot) {
++TEST(MtcDemoTest, ProtectedHostsAndOtherSubscribers) {
 +  constexpr uint64_t kBeforeExpiry = 1830297598;
 +  auto policies =
 +      ParseMtcLdpAuthorityPolicies(mtc_demo::PolicyJson(), kBeforeExpiry);
@@ -7384,7 +7504,7 @@ index 0000000000000000000000000000000000000000..e68f5a83a73ba1115293ad408ceaccad
 +  EXPECT_FALSE(ParseMtcLdpAuthorityPolicies(mtc_demo::PolicyJson(),
 +                                            policy.expires_at_seconds));
 +  const auto issuer = base::as_string_view(policy.anchor->der_cert());
-+  const auto transport = mtc_demo::TransportRootDer();
++  constexpr std::string_view transport = "independent anchor";
 +  EXPECT_TRUE(mtc_demo::AllowsAnchor(issuer, issuer, mtc_demo::kSite, true));
 +  EXPECT_FALSE(mtc_demo::AllowsAnchor(issuer, issuer, mtc_demo::kSite, false));
 +  // This gate checks anchor purpose independently of SAN validation.
@@ -7393,14 +7513,18 @@ index 0000000000000000000000000000000000000000..e68f5a83a73ba1115293ad408ceaccad
 +  EXPECT_TRUE(mtc_demo::AllowsAnchor(issuer, issuer, "other.example", true));
 +  EXPECT_FALSE(mtc_demo::AllowsAnchor(issuer, issuer, "other.example", false));
 +  EXPECT_FALSE(mtc_demo::AllowsAnchor(issuer, issuer, "", true));
-+  EXPECT_FALSE(mtc_demo::AllowsAnchor(
-+      transport, issuer, "sub.ldp-mtc-demo.borealcryptosystems.com", false));
-+  EXPECT_TRUE(mtc_demo::AllowsAnchor(transport, issuer, mtc_demo::kDistribution,
-+                                     false));
++  for (const char* host :
++       {mtc_demo::kSite, mtc_demo::kDistribution, mtc_demo::kAcme,
++        mtc_demo::kMirror, "LDP-MTC-DEMO.borealcryptosystems.com."}) {
++    EXPECT_TRUE(mtc_demo::RequiresIssuer(host));
++    EXPECT_TRUE(mtc_demo::AllowsAnchor(issuer, issuer, host, true));
++    EXPECT_FALSE(mtc_demo::AllowsAnchor(transport, issuer, host, false));
++    EXPECT_FALSE(mtc_demo::AllowsAnchor(transport, issuer, host, true));
++    EXPECT_EQ(mtc_demo::RequiresStandalone(host),
++              std::string_view(host) != mtc_demo::kSite);
++  }
 +  EXPECT_FALSE(
-+      mtc_demo::AllowsAnchor(transport, issuer, mtc_demo::kSite, false));
-+  EXPECT_FALSE(
-+      mtc_demo::AllowsAnchor(transport, issuer, mtc_demo::kDistribution, true));
++      mtc_demo::RequiresIssuer("mtc-demo.borealcryptosystems.com.test"));
 +  EXPECT_TRUE(
 +      mtc_demo::AllowsAnchor("personal", issuer, "private.example", false));
 +}
@@ -7565,10 +7689,10 @@ index 0000000000000000000000000000000000000000..e68f5a83a73ba1115293ad408ceaccad
 +}  // namespace net
 diff --git a/net/cert/mtc_private_crl.cc b/net/cert/mtc_private_crl.cc
 new file mode 100644
-index 0000000000000000000000000000000000000000..5774d6a5e2fe15b120314c9ef727d7acf2707f68
+index 0000000000000000000000000000000000000000..b3283ed3abc7f64ac4f0dbc40e6c0264e99a2212
 --- /dev/null
 +++ b/net/cert/mtc_private_crl.cc
-@@ -0,0 +1,261 @@
+@@ -0,0 +1,336 @@
 +// Copyright 2026 BorealCryptosystems
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -7579,6 +7703,12 @@ index 0000000000000000000000000000000000000000..5774d6a5e2fe15b120314c9ef727d7ac
 +#include <limits>
 +#include <utility>
 +
++#include "base/files/file_util.h"
++#include "base/files/important_file_writer.h"
++#include "base/no_destructor.h"
++#include "base/strings/strcat.h"
++#include "base/strings/string_number_conversions.h"
++#include "base/strings/string_split.h"
 +#include "crypto/hash.h"
 +#include "third_party/boringssl/src/include/openssl/bytestring.h"
 +#include "third_party/boringssl/src/pki/crl.h"
@@ -7801,41 +7931,110 @@ index 0000000000000000000000000000000000000000..5774d6a5e2fe15b120314c9ef727d7ac
 +             : MtcPrivateCrlStatus::kGood;
 +}
 +
-+MtcDemoCrlState::MtcDemoCrlState() = default;
++namespace {
++
++// The profile singleton excludes other browser processes. Serialize every
++// partition of this browser, including verifier replacement during updates.
++constexpr char kDemoIssuer[] =
++    "4bd865e025ca765e9144fb4e69c5998f3e69f8d20ebf2009b7d209efc03b0ea1";
++
++std::string EncodeFloor(const MtcCrlFloor& floor) {
++  std::string record = base::StrCat({"BCRL1 ", kDemoIssuer, " ",
++                                     base::NumberToString(floor.number), " ",
++                                     base::NumberToString(floor.this_update),
++                                     " ", base::HexEncode(floor.tbs_hash)});
++  return base::StrCat(
++      {record, " ", base::HexEncode(crypto::hash::Sha256(record))});
++}
++
++}  // namespace
++
++bool MtcCrlFloor::CheckProfile(const base::FilePath& profile,
++                               bool advance) const {
++  static base::NoDestructor<base::Lock> mutex;
++  base::AutoLock guard(*mutex);
++  if (!profile.IsAbsolute() || !base::DirectoryExists(profile) ||
++      this_update <= 0) {
++    return false;
++  }
++  const auto dir = profile.AppendASCII("Boreal CRL").AppendASCII(kDemoIssuer);
++  const auto path = dir.AppendASCII("current");
++  if (base::IsLink(dir.DirName()) || base::IsLink(dir) || base::IsLink(path)) {
++    return false;
++  }
++  // An existing issuer directory is the initialization marker. Never
++  // reinterpret a missing, unreadable or corrupt record as first use.
++  if (base::PathExists(dir)) {
++    std::string record;
++    if (!base::ReadFileToStringWithMaxSize(path, &record, 256)) {
++      return false;
++    }
++    auto fields = base::SplitStringPiece(record, " ", base::KEEP_WHITESPACE,
++                                         base::SPLIT_WANT_ALL);
++    MtcCrlFloor prior{};
++    if (fields.size() != 6 || !base::StringToUint64(fields[2], &prior.number) ||
++        !base::StringToInt64(fields[3], &prior.this_update) ||
++        prior.this_update <= 0 ||
++        !base::HexStringToSpan(fields[4], prior.tbs_hash) ||
++        record != EncodeFloor(prior) || number < prior.number ||
++        this_update < prior.this_update) {
++      return false;
++    }
++    if (number == prior.number) {
++      return this_update == prior.this_update && tbs_hash == prior.tbs_hash;
++    }
++  } else if (!advance || !base::CreateDirectory(dir)) {
++    return false;
++  }
++  return advance && base::ImportantFileWriter::WriteFileAtomically(
++                        path, EncodeFloor(*this));
++}
++
++MtcDemoCrlState::MtcDemoCrlState(Commit commit) : commit_(std::move(commit)) {}
 +MtcDemoCrlState::~MtcDemoCrlState() = default;
 +
-+bool MtcDemoCrlState::Publish(std::shared_ptr<const MtcPrivateCrl> verified) {
-+  if (!verified) {
++bool MtcDemoCrlState::Publish(std::shared_ptr<const MtcPrivateCrl> verified,
++                              base::TimeTicks deadline) {
++  if (!verified || !commit_) {
 +    return false;
 +  }
 +  base::AutoLock guard(lock_);
-+  if (latest_) {
-+    if (verified->number_ < latest_->number_ ||
-+        verified->this_update_seconds_ < latest_->this_update_seconds_) {
-+      return false;
-+    }
-+    if (verified->number_ == latest_->number_) {
-+      // ML-DSA signatures need not be identical for the same signed data.
-+      return verified->tbs_hash_ == latest_->tbs_hash_;
-+    }
++  const MtcCrlFloor floor{verified->number_, verified->this_update_seconds_,
++                          verified->tbs_hash_};
++  if (latest_ && (floor.number < latest_->number_ ||
++                  floor.this_update < latest_->this_update_seconds_ ||
++                  (floor.number == latest_->number_ &&
++                   floor.tbs_hash != latest_->tbs_hash_))) {
++    return false;
++  }
++  if (base::TimeTicks::Now() >= deadline ||
++      !commit_.Run(floor, true, deadline)) {
++    return false;
 +  }
 +  latest_ = std::move(verified);
 +  return true;
 +}
 +
 +std::shared_ptr<const MtcPrivateCrl> MtcDemoCrlState::Current(
-+    int64_t now_seconds) {
++    int64_t now_seconds,
++    base::TimeTicks deadline) {
 +  base::AutoLock guard(lock_);
-+  return latest_ && latest_->IsCurrent(now_seconds) ? latest_ : nullptr;
++  if (!latest_ || !latest_->IsCurrent(now_seconds) ||
++      base::TimeTicks::Now() >= deadline) {
++    return nullptr;
++  }
++  const MtcCrlFloor floor{latest_->number_, latest_->this_update_seconds_,
++                          latest_->tbs_hash_};
++  return commit_.Run(floor, false, deadline) ? latest_ : nullptr;
 +}
 +
 +}  // namespace net
 diff --git a/net/cert/mtc_private_crl.h b/net/cert/mtc_private_crl.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..17bf77284c78add835a9a00f627665ccad26a4fa
+index 0000000000000000000000000000000000000000..729608b14e285a2cdaaecdd33c2c2107271fbbad
 --- /dev/null
 +++ b/net/cert/mtc_private_crl.h
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,117 @@
 +// Copyright 2026 BorealCryptosystems
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -7851,7 +8050,10 @@ index 0000000000000000000000000000000000000000..17bf77284c78add835a9a00f627665cc
 +#include <vector>
 +
 +#include "base/containers/span.h"
++#include "base/files/file_path.h"
++#include "base/functional/callback.h"
 +#include "base/synchronization/lock.h"
++#include "base/time/time.h"
 +#include "net/base/net_export.h"
 +
 +namespace bssl {
@@ -7914,18 +8116,35 @@ index 0000000000000000000000000000000000000000..17bf77284c78add835a9a00f627665cc
 +  const std::vector<uint64_t> revoked_;
 +};
 +
-+// One instance per verifier for the single bundled issuer. A network-disabled
++// The browser binds the ledger to one profile and the bundled issuer. A
++// verifier cannot supply a path, raw file contents or a different issuer.
++struct NET_EXPORT MtcCrlFloor {
++  uint64_t number;
++  int64_t this_update;
++  std::array<uint8_t, 32> tbs_hash;
++
++  // Runs on a blocking browser sequence. A read-only check never initializes
++  // state or advances the durable floor.
++  bool CheckProfile(const base::FilePath& profile, bool advance) const;
++};
++
++// One instance per fetcher for the single bundled issuer. A network-disabled
 +// standalone retry may use a snapshot already authenticated by that verifier.
 +// A failed online retrieval must never be converted to a successful cache hit.
 +class NET_EXPORT MtcDemoCrlState final {
 + public:
-+  MtcDemoCrlState();
++  using Commit =
++      base::RepeatingCallback<bool(const MtcCrlFloor&, bool, base::TimeTicks)>;
++  explicit MtcDemoCrlState(Commit commit);
 +  ~MtcDemoCrlState();
 +
-+  bool Publish(std::shared_ptr<const MtcPrivateCrl> verified);
-+  std::shared_ptr<const MtcPrivateCrl> Current(int64_t now_seconds);
++  bool Publish(std::shared_ptr<const MtcPrivateCrl> verified,
++               base::TimeTicks deadline);
++  std::shared_ptr<const MtcPrivateCrl> Current(int64_t now_seconds,
++                                               base::TimeTicks deadline);
 +
 + private:
++  const Commit commit_;
 +  base::Lock lock_;
 +  std::shared_ptr<const MtcPrivateCrl> latest_ GUARDED_BY(lock_);
 +};
@@ -7935,10 +8154,10 @@ index 0000000000000000000000000000000000000000..17bf77284c78add835a9a00f627665cc
 +#endif  // NET_CERT_MTC_PRIVATE_CRL_H_
 diff --git a/net/cert/mtc_private_crl_unittest.cc b/net/cert/mtc_private_crl_unittest.cc
 new file mode 100644
-index 0000000000000000000000000000000000000000..2204aadbeddd9358e3a3bf9b7a46a4be7b1b7cf9
+index 0000000000000000000000000000000000000000..3421604ae35b66c9b48d0952ab785a6be97ff07c
 --- /dev/null
 +++ b/net/cert/mtc_private_crl_unittest.cc
-@@ -0,0 +1,422 @@
+@@ -0,0 +1,476 @@
 +// Copyright 2026 BorealCryptosystems
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -7956,8 +8175,13 @@ index 0000000000000000000000000000000000000000..2204aadbeddd9358e3a3bf9b7a46a4be
 +#include "base/check.h"
 +#include "base/containers/span.h"
 +#include "base/containers/to_vector.h"
++#include "base/files/file_util.h"
++#include "base/files/scoped_temp_dir.h"
++#include "base/functional/bind.h"
 +#include "base/json/json_writer.h"
 +#include "base/strings/string_view_util.h"
++#include "base/task/thread_pool.h"
++#include "base/test/task_environment.h"
 +#include "base/time/time.h"
 +#include "base/time/time_override.h"
 +#include "crypto/keypair.h"
@@ -8152,6 +8376,7 @@ index 0000000000000000000000000000000000000000..2204aadbeddd9358e3a3bf9b7a46a4be
 +
 +#if BUILDFLAG(CHROME_ROOT_STORE_SUPPORTED)
 +TEST_F(MtcPrivateCrlTest, SameHostStandaloneTransportRequiresIndependentProof) {
++  base::test::TaskEnvironment task_environment;
 +  base::subtle::ScopedTimeClockOverrides clock(
 +      [] { return base::Time::FromTimeT(kThisUpdate + 60); }, nullptr, nullptr);
 +  MtcLogBuilder::Cosigner mirror{
@@ -8260,24 +8485,72 @@ index 0000000000000000000000000000000000000000..2204aadbeddd9358e3a3bf9b7a46a4be
 +#endif
 +
 +TEST_F(MtcPrivateCrlTest, OfflineRetryUsesOnlyAuthenticatedCurrentSnapshot) {
-+  MtcDemoCrlState state;
-+  EXPECT_FALSE(state.Current(kThisUpdate));
++  base::ScopedTempDir profile;
++  ASSERT_TRUE(profile.CreateUniqueTempDir());
++  auto commit = base::BindRepeating(
++      [](const base::FilePath& dir, const MtcCrlFloor& value, bool advance,
++         base::TimeTicks) { return value.CheckProfile(dir, advance); },
++      profile.GetPath());
++  const auto deadline = base::TimeTicks::Now() + base::Seconds(10);
++  MtcDemoCrlState state(commit);
++  EXPECT_FALSE(state.Current(kThisUpdate, deadline));
 +  auto parse = [&](const ListOptions& options) {
 +    return MtcPrivateCrl::Parse(MakeCrl(issuer_, options), *anchor_,
 +                                kThisUpdate);
 +  };
 +  auto first = parse({});
-+  ASSERT_TRUE(state.Publish(first));
-+  EXPECT_TRUE(state.Publish(parse({})));
-+  EXPECT_FALSE(state.Publish(nullptr));
-+  EXPECT_FALSE(state.Publish(parse({.serials = {kFirstSerial}})));
-+  EXPECT_FALSE(state.Publish(parse({.number = 6})));
++  EXPECT_FALSE(state.Publish(first, base::TimeTicks::Now()));
++  ASSERT_TRUE(state.Publish(first, deadline));
++  EXPECT_TRUE(state.Publish(parse({}), deadline));
++  EXPECT_FALSE(state.Publish(nullptr, deadline));
++  MtcDemoCrlState restarted(commit);
++  EXPECT_FALSE(restarted.Current(kThisUpdate, deadline));
++  EXPECT_FALSE(restarted.Publish(parse({.serials = {kFirstSerial}}), deadline));
++  EXPECT_FALSE(restarted.Publish(parse({.number = 6}), deadline));
++  EXPECT_TRUE(restarted.Publish(parse({}), deadline));
 +  auto newer = parse({.number = 8});
-+  ASSERT_TRUE(state.Publish(newer));
-+  EXPECT_FALSE(state.Publish(first));
-+  EXPECT_EQ(newer, state.Current(kThisUpdate));
-+  EXPECT_FALSE(state.Current(kThisUpdate - 1));
-+  EXPECT_FALSE(state.Current(kNextUpdate));
++  ASSERT_TRUE(restarted.Publish(newer, deadline));
++  EXPECT_FALSE(state.Current(kThisUpdate, deadline));
++  EXPECT_FALSE(state.Publish(first, deadline));
++  EXPECT_EQ(newer, restarted.Current(kThisUpdate, deadline));
++  EXPECT_FALSE(restarted.Current(kThisUpdate - 1, deadline));
++  EXPECT_FALSE(restarted.Current(kNextUpdate, deadline));
++}
++
++TEST(MtcDemoCrlFloorTest, ConcurrentAdvancesAreMonotonicAndProfileBound) {
++  base::test::TaskEnvironment environment;
++  base::ScopedTempDir profile;
++  base::ScopedTempDir other;
++  ASSERT_TRUE(profile.CreateUniqueTempDir());
++  ASSERT_TRUE(other.CreateUniqueTempDir());
++  const MtcCrlFloor initial{1, 100, {}};
++  EXPECT_FALSE(initial.CheckProfile(profile.GetPath(), false));
++  for (uint64_t i = 1; i <= 32; ++i) {
++    base::ThreadPool::PostTask(FROM_HERE, {base::MayBlock()},
++                               base::BindOnce(
++                                   [](base::FilePath path, uint64_t number) {
++                                     MtcCrlFloor{number, 100, {}}.CheckProfile(
++                                         path, true);
++                                   },
++                                   profile.GetPath(), i));
++  }
++  environment.RunUntilIdle();
++  const MtcCrlFloor last{32, 100, {}};
++  const MtcCrlFloor rollback{33, 99, {}};
++  EXPECT_TRUE(last.CheckProfile(profile.GetPath(), false));
++  EXPECT_FALSE(initial.CheckProfile(profile.GetPath(), true));
++  EXPECT_FALSE(rollback.CheckProfile(profile.GetPath(), true));
++  EXPECT_TRUE(initial.CheckProfile(other.GetPath(), true));
++  const auto path = profile.GetPath()
++                        .AppendASCII("Boreal CRL")
++                        .AppendASCII(
++                            "4bd865e025ca765e9144fb4e69c5998f3e69f8d20ebf2009b7"
++                            "d209efc03b0ea1")
++                        .AppendASCII("current");
++  ASSERT_TRUE(base::WriteFile(path, "corrupt"));
++  EXPECT_FALSE(last.CheckProfile(profile.GetPath(), true));
++  ASSERT_TRUE(base::DeleteFile(path));
++  EXPECT_FALSE(last.CheckProfile(profile.GetPath(), true));
 +}
 +
 +TEST_F(MtcPrivateCrlTest, TimeBoundariesAndSnapshotOwnership) {
@@ -8366,9 +8639,9 @@ index 4d1ab102eddf032b0a433ef052c7231da4ea3c6e..59034b735cac0a84afb39eafb7867643
 --- a/net/cert/multi_threaded_cert_verifier.cc
 +++ b/net/cert/multi_threaded_cert_verifier.cc
 @@ -26,6 +26,10 @@
- 
+
  namespace net {
- 
+
 +scoped_refptr<CertVerifyProc> MultiThreadedCertVerifier::GetMtcVerifyProc() {
 +  return verify_proc_;
 +}
@@ -8649,20 +8922,20 @@ index be5bbb92a16fc49ef7d2631a499af43112c6f027..2f4032206d403e5f58c102d692226f12
  #include "net/ssl/ssl_connection_status_flags.h"
  #include "net/ssl/ssl_info.h"
 @@ -28,6 +30,10 @@
- 
+
  namespace net {
- 
+
 +std::optional<std::vector<uint8_t>> SSLClientSocket::GetMtcRetryCaId() const {
 +  return std::nullopt;
 +}
 +
  namespace {
- 
+
  // Returns true if |first_cert| and |second_cert| represent the same certificate
 @@ -265,6 +271,62 @@ bool SSLClientContext::ClearClientCertificate(const HostPortPair& server) {
    return true;
  }
- 
+
 +void SSLClientContext::SetMtcProfile(std::shared_ptr<MtcProfileState> profile) {
 +  mtc_profile_ = std::move(profile);
 +}
@@ -8728,7 +9001,7 @@ index fbefc70ca1e4b7158e9e2a3b0725fc1b881cbae9..7685962e93c971a9a57f23491fc46584
 +++ b/net/socket/ssl_client_socket.h
 @@ -26,6 +26,8 @@
  namespace net {
- 
+
  class HostPortPair;
 +class MtcProfileState;
 +struct MtcHandshakeDiagnostic;
@@ -8743,13 +9016,13 @@ index fbefc70ca1e4b7158e9e2a3b0725fc1b881cbae9..7685962e93c971a9a57f23491fc46584
 +  // this exact CA in EncryptedExtensions. Observational TLS traces never
 +  // participate in this decision.
 +  virtual std::optional<std::vector<uint8_t>> GetMtcRetryCaId() const;
- 
+
    // Log SSL key material to |logger|. Must be called before any
    // SSLClientSockets are created.
 @@ -123,6 +129,17 @@ class NET_EXPORT SSLClientContext : public SSLConfigService::Observer,
- 
+
    ~SSLClientContext() override;
- 
+
 +  void SetMtcProfile(std::shared_ptr<MtcProfileState> profile);
 +  bool MtcDiagnosticsEnabled() const;
 +  MtcProfileState* mtc_profile() const { return mtc_profile_.get(); }
@@ -8762,18 +9035,18 @@ index fbefc70ca1e4b7158e9e2a3b0725fc1b881cbae9..7685962e93c971a9a57f23491fc46584
 +      const std::optional<std::vector<uint8_t>>& standalone);
 +
    const SSLContextConfig& config() { return config_; }
- 
+
    SSLConfigService* ssl_config_service() { return ssl_config_service_; }
 @@ -239,6 +256,7 @@ class NET_EXPORT SSLClientContext : public SSLConfigService::Observer,
        const base::flat_set<HostPortPair>& servers);
- 
+
    SSLContextConfig config_;
 +  std::shared_ptr<MtcProfileState> mtc_profile_;
- 
+
    raw_ptr<SSLConfigService> ssl_config_service_;
    raw_ptr<CertVerifier> cert_verifier_;
 diff --git a/net/socket/ssl_client_socket_impl.cc b/net/socket/ssl_client_socket_impl.cc
-index 3a365a53f830eaff1fc230649f88b4990816796d..52bbda928e06f7fcd8f392241bccce740c36142d 100644
+index 3a365a53f830eaff1fc230649f88b4990816796d..01982629a042d37b58fd2061c18f46a879312a36 100644
 --- a/net/socket/ssl_client_socket_impl.cc
 +++ b/net/socket/ssl_client_socket_impl.cc
 @@ -49,6 +49,7 @@
@@ -8798,13 +9071,13 @@ index 3a365a53f830eaff1fc230649f88b4990816796d..52bbda928e06f7fcd8f392241bccce74
  #include "third_party/boringssl/src/include/openssl/mem.h"
  #include "third_party/boringssl/src/include/openssl/ssl.h"
 +#include "third_party/boringssl/src/pki/signature_algorithm.h"
- 
+
  namespace net {
- 
+
 @@ -343,6 +347,11 @@ SSLClientSocketImpl::GetServerTrustAnchorIDs() {
    return x509_util::ParseTlsTrustAnchorIDs(wire_ids);
  }
- 
+
 +std::optional<std::vector<uint8_t>> SSLClientSocketImpl::GetMtcRetryCaId()
 +    const {
 +  return mtc_retry_ca_id_;
@@ -8814,22 +9087,26 @@ index 3a365a53f830eaff1fc230649f88b4990816796d..52bbda928e06f7fcd8f392241bccce74
      std::string_view label,
      std::optional<base::span<const uint8_t>> context,
 @@ -407,6 +416,9 @@ int SSLClientSocketImpl::Connect(CompletionOnceCallback callback) {
- 
+
  void SSLClientSocketImpl::Disconnect() {
    disconnected_ = true;
 +  if (mtc_handshake_) {
 +    FinishMtcHandshake(ERR_ABORTED);
 +  }
- 
+
    // Shut down anything that may call us back.
    cert_verifier_request_.reset();
-@@ -689,6 +701,26 @@ void SSLClientSocketImpl::OnWriteReady() {
+@@ -689,6 +701,30 @@ void SSLClientSocketImpl::OnWriteReady() {
  int SSLClientSocketImpl::Init() {
    DCHECK(!ssl_);
- 
+
 +  // Apply the choice at the common TLS boundary, before looking up tickets
 +  // or sending early data. Internal CRL and LDP fetches keep their own rules.
 +  auto* profile = context_->mtc_profile();
++  if (profile && profile->restrict_demo_exceptions() &&
++      mtc_demo::RequiresIssuer(host_and_port_.host())) {
++    ssl_config_.early_data_enabled = false;
++  }
 +  if (profile && host_and_port_.host() == mtc_demo::kSite &&
 +      host_and_port_.port() == 443 &&
 +      profile->demo_mode() != MtcDemoMode::kAutomatic) {
@@ -8849,11 +9126,11 @@ index 3a365a53f830eaff1fc230649f88b4990816796d..52bbda928e06f7fcd8f392241bccce74
 +
    SSLContext* context = SSLContext::GetInstance();
    crypto::OpenSSLErrStackTracer err_tracer(FROM_HERE);
- 
-@@ -874,6 +906,11 @@ int SSLClientSocketImpl::Init() {
- 
+
+@@ -874,6 +910,11 @@ int SSLClientSocketImpl::Init() {
+
    SSL_set_permute_extensions(ssl_.get(), 1);
- 
+
 +  if (context_->MtcDiagnosticsEnabled()) {
 +    mtc_handshake_ = std::make_unique<MtcHandshakeDiagnostic>();
 +    mtc_handshake_->ObserveConfiguration(ssl_config_.trust_anchor_ids);
@@ -8862,13 +9139,16 @@ index 3a365a53f830eaff1fc230649f88b4990816796d..52bbda928e06f7fcd8f392241bccce74
    // Configure BoringSSL to send Trust Anchor IDs, if provided.
    if (ssl_config_.trust_anchor_ids.has_value()) {
      if (!SSL_set1_requested_trust_anchors(
-@@ -1100,7 +1137,12 @@ ssl_verify_result_t SSLClientSocketImpl::VerifyCert() {
+@@ -1100,7 +1141,15 @@ ssl_verify_result_t SSLClientSocketImpl::VerifyCert() {
    // If the certificate is bad and has been previously accepted, use
    // the previous status and bypass the error.
    CertStatus cert_status;
 -  if (IsAllowedBadCert(server_cert_.get(), &cert_status)) {
 +  if (mtc_demo_mode_ == MtcDemoMode::kAutomatic &&
 +      !ssl_config_.require_mtc_standalone &&
++      !(context_->mtc_profile() &&
++        context_->mtc_profile()->restrict_demo_exceptions() &&
++        mtc_demo::RequiresIssuer(host_and_port_.host())) &&
 +      IsAllowedBadCert(server_cert_.get(), &cert_status)) {
 +    if (mtc_handshake_) {
 +      mtc_handshake_->user_exception = true;
@@ -8876,12 +9156,15 @@ index 3a365a53f830eaff1fc230649f88b4990816796d..52bbda928e06f7fcd8f392241bccce74
      server_cert_verify_result_.Reset();
      server_cert_verify_result_.cert_status = cert_status;
      server_cert_verify_result_.verified_cert = server_cert_;
-@@ -1236,15 +1278,50 @@ ssl_verify_result_t SSLClientSocketImpl::HandleVerifyResult() {
+@@ -1236,15 +1285,61 @@ ssl_verify_result_t SSLClientSocketImpl::HandleVerifyResult() {
        // and map all bypassable errors to fatal ones.
        result = ERR_ECH_FALLBACK_CERTIFICATE_INVALID;
      }
 -    if (ssl_config_.ignore_certificate_errors) {
 +    if (mtc_demo_mode_ == MtcDemoMode::kAutomatic &&
++        !(context_->mtc_profile() &&
++          context_->mtc_profile()->restrict_demo_exceptions() &&
++          mtc_demo::RequiresIssuer(host_and_port_.host())) &&
 +        ssl_config_.ignore_certificate_errors &&
 +        !ssl_config_.require_mtc_standalone) {
 +      if (mtc_handshake_) {
@@ -8890,9 +9173,17 @@ index 3a365a53f830eaff1fc230649f88b4990816796d..52bbda928e06f7fcd8f392241bccce74
        result = OK;
      }
    }
- 
+
 +  const auto& mtc = server_cert_verify_result_.mtc;
-+  if (result == OK && !MtcProfileState::MatchesMode(mtc_demo_mode_, mtc)) {
++  const auto* profile = context_->mtc_profile();
++  const bool protected_host = profile && profile->uses_demo() &&
++                              mtc_demo::RequiresIssuer(host_and_port_.host());
++  if (result == OK &&
++      (!MtcProfileState::MatchesMode(mtc_demo_mode_, mtc) ||
++       (protected_host &&
++        (mtc.result != MtcVerificationDiagnostic::Result::kVerified ||
++         IsCertStatusError(server_cert_verify_result_.cert_status) ||
++         used_ech_name_override_)))) {
 +    result = ERR_CERT_AUTHORITY_INVALID;
 +    server_cert_verify_result_.cert_status |= CERT_STATUS_AUTHORITY_INVALID;
 +  }
@@ -8914,7 +9205,7 @@ index 3a365a53f830eaff1fc230649f88b4990816796d..52bbda928e06f7fcd8f392241bccce74
    if (result == OK) {
      return ssl_verify_ok;
    }
- 
+
 +  // Get the peer's parsed extension from BoringSSL while the
 +  // handshake state still exists. Never use diagnostic bytes for a retry.
 +  if (mtc_demo_mode_ == MtcDemoMode::kAutomatic && !used_ech_name_override_ &&
@@ -8928,7 +9219,7 @@ index 3a365a53f830eaff1fc230649f88b4990816796d..52bbda928e06f7fcd8f392241bccce74
    OpenSSLPutNetError(FROM_HERE, result);
    return ssl_verify_invalid;
  }
-@@ -1300,6 +1377,9 @@ int SSLClientSocketImpl::DoHandshakeLoop(int last_io_result) {
+@@ -1300,6 +1395,9 @@ int SSLClientSocketImpl::DoHandshakeLoop(int last_io_result) {
          NOTREACHED() << "unexpected state" << state;
      }
    } while (rv != ERR_IO_PENDING && next_handshake_state_ != STATE_NONE);
@@ -8937,29 +9228,29 @@ index 3a365a53f830eaff1fc230649f88b4990816796d..52bbda928e06f7fcd8f392241bccce74
 +  }
    return rv;
  }
- 
-@@ -1470,6 +1550,9 @@ void SSLClientSocketImpl::DoPeek() {
+
+@@ -1470,6 +1568,9 @@ void SSLClientSocketImpl::DoPeek() {
      MaybeClearEarlyDataCache(err);
- 
+
      handled_early_data_result_ = true;
 +    if (mtc_handshake_) {
 +      FinishMtcHandshake(err);
 +    }
- 
+
      if (err != OK) {
        peek_complete_ = true;
-@@ -1659,7 +1742,9 @@ bool SSLClientSocketImpl::IsRenegotiationAllowed() const {
+@@ -1659,7 +1760,9 @@ bool SSLClientSocketImpl::IsRenegotiationAllowed() const {
  }
- 
+
  bool SSLClientSocketImpl::IsCachingEnabled() const {
 -  return context_->ssl_client_session_cache() != nullptr;
 +  return mtc_demo_mode_ == MtcDemoMode::kAutomatic &&
 +         !ssl_config_.require_mtc_standalone &&
 +         context_->ssl_client_session_cache() != nullptr;
  }
- 
+
  void SSLClientSocketImpl::MaybeClearEarlyDataCache(int error) {
-@@ -1768,6 +1853,12 @@ void SSLClientSocketImpl::OnPrivateKeyComplete(
+@@ -1768,6 +1871,12 @@ void SSLClientSocketImpl::OnPrivateKeyComplete(
  void SSLClientSocketImpl::MessageCallback(int is_write,
                                            int content_type,
                                            base::span<const uint8_t> bytes) {
@@ -8972,10 +9263,10 @@ index 3a365a53f830eaff1fc230649f88b4990816796d..52bbda928e06f7fcd8f392241bccce74
    switch (content_type) {
      case SSL3_RT_ALERT:
        net_log_.AddEvent(is_write ? NetLogEventType::SSL_ALERT_SENT
-@@ -1793,6 +1884,42 @@ void SSLClientSocketImpl::MessageCallback(int is_write,
+@@ -1793,6 +1902,42 @@ void SSLClientSocketImpl::MessageCallback(int is_write,
    }
  }
- 
+
 +void SSLClientSocketImpl::FinishMtcHandshake(int result) {
 +  // Connect may have returned OK for 0-RTT before the peer replied.
 +  if (result == OK && SSL_in_early_data(ssl_.get())) {
@@ -9020,9 +9311,9 @@ index 7cdd7e60653c21beae27c4f4c230e7c3b6bb9563..ee973e5e45ea58dfd676ee2dbf5e986a
 --- a/net/socket/ssl_client_socket_impl.h
 +++ b/net/socket/ssl_client_socket_impl.h
 @@ -44,6 +44,8 @@ class OpenSSLErrStackTracer;
- 
+
  namespace net {
- 
+
 +struct MtcHandshakeDiagnostic;
 +enum class MtcDemoMode;
  class SSLCertRequestInfo;
@@ -9033,15 +9324,15 @@ index 7cdd7e60653c21beae27c4f4c230e7c3b6bb9563..ee973e5e45ea58dfd676ee2dbf5e986a
    std::vector<uint8_t> GetECHRetryConfigs() override;
    std::vector<std::vector<uint8_t>> GetServerTrustAnchorIDs() override;
 +  std::optional<std::vector<uint8_t>> GetMtcRetryCaId() const override;
- 
+
    // SSLSocket implementation.
    int ExportKeyingMaterial(std::string_view label,
 @@ -209,6 +212,7 @@ class NET_EXPORT_PRIVATE SSLClientSocketImpl
                         base::span<const uint8_t> bytes);
- 
+
    void LogConnectEndEvent(int rv);
 +  void FinishMtcHandshake(int result);
- 
+
    // Record whether ALPN was used, and if so, the negotiated protocol,
    // in a UMA histogram.
 @@ -266,6 +270,12 @@ class NET_EXPORT_PRIVATE SSLClientSocketImpl
@@ -9055,7 +9346,7 @@ index 7cdd7e60653c21beae27c4f4c230e7c3b6bb9563..ee973e5e45ea58dfd676ee2dbf5e986a
 +  // Set by the verifier and the TLS peer independently of UI collection.
 +  std::optional<std::vector<uint8_t>> mtc_retry_ca_id_;
    bool completed_connect_ = false;
- 
+
    // Set when Read() or Write() successfully reads or writes data to or from the
 diff --git a/net/socket/ssl_connect_job.cc b/net/socket/ssl_connect_job.cc
 index d43946166f3bedf9a5e980c9d4446e21f166990e..cb3b0e3b187f06314a2541079bd4d3dbcf684488 100644
@@ -9064,7 +9355,7 @@ index d43946166f3bedf9a5e980c9d4446e21f166990e..cb3b0e3b187f06314a2541079bd4d3db
 @@ -435,9 +435,10 @@ int SSLConnectJob::DoSSLConnect() {
      }
    }
- 
+
 -  if (ssl_client_context()->config().ShouldAdvertiseTrustAnchorIDs()) {
 -    ssl_config.trust_anchor_ids =
 -        ssl_client_context()->config().SelectAllTrustAnchorIDs();
@@ -9078,7 +9369,7 @@ index d43946166f3bedf9a5e980c9d4446e21f166990e..cb3b0e3b187f06314a2541079bd4d3db
 @@ -475,13 +476,24 @@ int SSLConnectJob::DoSSLConnectComplete(int result) {
      server_address_ = IPEndPoint();
    }
- 
+
 +  // The selected ID survives ResetStateForRestart and consumes the only
 +  // standalone retry. Do not layer another connection retry on top of it.
 +  if (!mtc_standalone_retry_ && result == ERR_CERT_AUTHORITY_INVALID &&
@@ -9113,7 +9404,7 @@ index d43946166f3bedf9a5e980c9d4446e21f166990e..cb3b0e3b187f06314a2541079bd4d3db
 @@ -525,7 +537,8 @@ int SSLConnectJob::DoSSLConnectComplete(int result) {
    const bool ech_enabled =
        IsEchEnabled(ssl_client_context(), params_->host_and_port());
- 
+
 -  if (!ech_retry_configs_ && result == ERR_ECH_NOT_NEGOTIATED && ech_enabled) {
 +  if (!mtc_standalone_retry_ && !ech_retry_configs_ &&
 +      result == ERR_ECH_NOT_NEGOTIATED && ech_enabled) {
@@ -9129,7 +9420,7 @@ index 1905304f4d2a279787c592cca2b08639a526d20e..d55b5870e81f465e4433c92c1c65b0a3
    // flow. `endpoint_result_` will then contain the endpoint to reconnect to.
    std::optional<std::vector<uint8_t>> ech_retry_configs_;
 +  std::optional<std::vector<uint8_t>> mtc_standalone_retry_;
- 
+
    // True if the connection was established using a stale DNS result. Passed
    // up from the nested ConnectJob.
 diff --git a/net/socket/tls_stream_attempt.cc b/net/socket/tls_stream_attempt.cc
@@ -9150,19 +9441,19 @@ index 7505e6130fea94c473672d4860e373f1e25333a3..6d9c769a1a5406050bc61f54f0e93843
 @@ -224,6 +220,11 @@ int TlsStreamAttempt::DoTlsAttempt(int rv) {
          ssl_context_config.RequestServerPadding();
    }
- 
+
 +  if (!params().ssl_client_context->ConfigureTrustAnchorIDs(
 +          *ssl_config_, mtc_standalone_retry_)) {
 +    next_state_ = State::kNone;
 +    return ERR_CERT_AUTHORITY_INVALID;
 +  }
    nested_attempt_.reset();
- 
+
    tls_handshake_started_ = true;
 @@ -278,7 +279,17 @@ int TlsStreamAttempt::DoTlsAttemptComplete(int rv) {
    const bool ech_enabled =
        IsEchEnabled(params().ssl_client_context, host_port_pair_.host());
- 
+
 -  if (!ech_retry_configs_ && rv == ERR_ECH_NOT_NEGOTIATED && ech_enabled) {
 +  // The selected ID survives ResetStateForRestart and consumes the only
 +  // standalone retry. Do not layer another connection retry on top of it.
@@ -9183,12 +9474,12 @@ index 5245108e6eb2a51ed1b363750ba461c8fc609d40..a4903f0e3e43ff80a9f41a488e41ff4d
 --- a/net/socket/tls_stream_attempt.h
 +++ b/net/socket/tls_stream_attempt.h
 @@ -137,6 +137,7 @@ class NET_EXPORT_PRIVATE TlsStreamAttempt final : public StreamAttempt {
- 
+
    std::optional<SSLConfig> ssl_config_;
    std::optional<std::vector<uint8_t>> ech_retry_configs_;
 +  std::optional<std::vector<uint8_t>> mtc_standalone_retry_;
    bool is_ech_capable_ = false;
- 
+
    base::WeakPtrFactory<TlsStreamAttempt> weak_ptr_factory_{this};
 diff --git a/net/ssl/mtc_handshake_diagnostic.cc b/net/ssl/mtc_handshake_diagnostic.cc
 new file mode 100644
@@ -9736,10 +10027,10 @@ index 0000000000000000000000000000000000000000..481c381bb6666cb878ecf7defb4cd07d
 +}  // namespace net
 diff --git a/net/ssl/mtc_profile_state.cc b/net/ssl/mtc_profile_state.cc
 new file mode 100644
-index 0000000000000000000000000000000000000000..ee9986736ce3313bc558a6f771f5077a0e6c0207
+index 0000000000000000000000000000000000000000..14ed8c400e23f4b66630ebf9e69438dc0707ac71
 --- /dev/null
 +++ b/net/ssl/mtc_profile_state.cc
-@@ -0,0 +1,558 @@
+@@ -0,0 +1,559 @@
 +// Copyright 2026 BorealCryptosystems
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -9837,7 +10128,7 @@ index 0000000000000000000000000000000000000000..ee9986736ce3313bc558a6f771f5077a
 +    case Result::kNoApplicableAuthority:
 +      return "No applicable trusted authority";
 +    case Result::kTransportNeedsProof:
-+      return "LDP transport lacks an independent signature quorum";
++      return "Service certificate lacks an independent signature quorum";
 +    case Result::kInvalidSource:
 +      return "Invalid source subtree";
 +    case Result::kPathRejected:
@@ -9847,7 +10138,8 @@ index 0000000000000000000000000000000000000000..ee9986736ce3313bc558a6f771f5077a
 +    case Result::kLdpRejected:
 +      return "LDP response rejected";
 +    case Result::kCrlUnavailable:
-+      return "Required CRL unavailable or expired";
++      return "Required CRL unavailable, expired or inconsistent with profile "
++             "state";
 +    case Result::kRevoked:
 +      return "Revoked";
 +    case Result::kVerified:
@@ -10300,10 +10592,10 @@ index 0000000000000000000000000000000000000000..ee9986736ce3313bc558a6f771f5077a
 +}  // namespace net
 diff --git a/net/ssl/mtc_profile_state.h b/net/ssl/mtc_profile_state.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..78ddb2b2ec0548200fb783135a75e62597f887b7
+index 0000000000000000000000000000000000000000..e19f7f8d6ac6dccd03c3b02bb3a77362150bea39
 --- /dev/null
 +++ b/net/ssl/mtc_profile_state.h
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,66 @@
 +// Copyright 2026 BorealCryptosystems
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -10342,6 +10634,12 @@ index 0000000000000000000000000000000000000000..78ddb2b2ec0548200fb783135a75e625
 +      bool allow_groups = true);
 +  // Only the built-in authority can opt into strict representation tests.
 +  bool SetDemoMode(MtcDemoMode mode);
++  // A trust refresh temporarily clears the authority list. Never allow a
++  // certificate exception on a protected name while the policy is unknown.
++  bool restrict_demo_exceptions() const {
++    return normal_profile_ && (authorities_.empty() || crl_on_demand_);
++  }
++  bool uses_demo() const { return crl_on_demand_; }
 +  MtcDemoMode demo_mode() const { return demo_mode_; }
 +  std::optional<std::vector<uint8_t>> DemoTrustAnchorIDs();
 +  static bool MatchesMode(MtcDemoMode mode,
@@ -10366,10 +10664,10 @@ index 0000000000000000000000000000000000000000..78ddb2b2ec0548200fb783135a75e625
 +#endif  // NET_SSL_MTC_PROFILE_STATE_H_
 diff --git a/net/ssl/mtc_profile_state_unittest.cc b/net/ssl/mtc_profile_state_unittest.cc
 new file mode 100644
-index 0000000000000000000000000000000000000000..da7e86c507160b4ce5334592cbf0b43424f6d957
+index 0000000000000000000000000000000000000000..414859c496dfb332a55a8f9981c3a43ec058de9a
 --- /dev/null
 +++ b/net/ssl/mtc_profile_state_unittest.cc
-@@ -0,0 +1,356 @@
+@@ -0,0 +1,370 @@
 +// Copyright 2026 BorealCryptosystems
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -10395,6 +10693,20 @@ index 0000000000000000000000000000000000000000..da7e86c507160b4ce5334592cbf0b434
 +
 +namespace net {
 +namespace {
++
++TEST(MtcProfileStateTest, NoExceptionWindowDuringDemoRefresh) {
++  MtcProfileState profile(true);
++  const auto expiry = profile.Observe() + 60;
++  MtcAuthorityStatus a{{1}, {2}, expiry, expiry, 0, true};
++  EXPECT_TRUE(profile.restrict_demo_exceptions());
++  profile.SetAuthorities(profile.Invalidate(), {a}, true);
++  EXPECT_TRUE(profile.uses_demo());
++  profile.Invalidate();
++  EXPECT_TRUE(profile.restrict_demo_exceptions());
++  profile.SetAuthorities(profile.Invalidate(), {a}, false);
++  EXPECT_FALSE(profile.restrict_demo_exceptions());
++  EXPECT_FALSE(MtcProfileState(false).restrict_demo_exceptions());
++}
 +
 +TEST(MtcProfileStateTest, OnlineNegotiationRequiresExplicitTrustedSnapshot) {
 +  MtcProfileState profile(true);
@@ -10733,7 +11045,7 @@ index 91a9be2256323907588ec54806952a77d04dd8e3..db711ff23b900bd8f171df234829db78
 @@ -108,6 +108,9 @@ struct NET_EXPORT SSLConfig {
    // deadlock.
    bool disable_cert_verification_network_fetches = false;
- 
+
 +  // Only the one independent standby handshake following LDP unavailability.
 +  bool require_mtc_standalone = false;
 +
@@ -10746,7 +11058,7 @@ index 938cd8e36d49f25cc9dc202017603177dc79b94d..c9037a9b98b2eee5fe240f2b9cf5adbd
 +++ b/net/ssl/ssl_config_service.cc
 @@ -91,8 +91,10 @@ bool SSLContextConfig::ShouldAdvertiseTrustAnchorIDs() const {
  }
- 
+
  const std::vector<uint8_t>& SSLContextConfig::SelectAllTrustAnchorIDs() const {
 -  if (time_bound_trust_anchor_ids.has_value() &&
 -      base::Time::Now() <= time_bound_trust_anchor_ids->max_usable_time) {
@@ -10767,10 +11079,10 @@ index ffc6bdc4ab7063425b6f8bb15dad8efa32ffb421..a3f9fc60ccac48a19c5aed50852f4c64
      "cert_net_fetcher_url_loader.h",
 +    "mtc_response_stream.h",
    ]
- 
+
    deps = [
 diff --git a/services/cert_verifier/cert_net_url_loader/cert_net_fetcher_url_loader.cc b/services/cert_verifier/cert_net_url_loader/cert_net_fetcher_url_loader.cc
-index 8ec90db3dc8ba220d09efab1162e4bd35ae0a6b1..6b0b715a0e91f05d4259f25e83d0e88f38cbbda2 100644
+index 8ec90db3dc8ba220d09efab1162e4bd35ae0a6b1..2550b34dfdf1e66243c09a9b46cfde24b8f77be6 100644
 --- a/services/cert_verifier/cert_net_url_loader/cert_net_fetcher_url_loader.cc
 +++ b/services/cert_verifier/cert_net_url_loader/cert_net_fetcher_url_loader.cc
 @@ -80,12 +80,18 @@
@@ -10792,10 +11104,46 @@ index 8ec90db3dc8ba220d09efab1162e4bd35ae0a6b1..6b0b715a0e91f05d4259f25e83d0e88f
  #include "services/network/public/cpp/resource_request.h"
  #include "services/network/public/cpp/simple_url_loader.h"
  #include "services/network/public/mojom/url_loader_factory.mojom.h"
-@@ -98,11 +104,41 @@
- 
+@@ -98,11 +104,77 @@
+
  namespace cert_verifier {
- 
+
++bool CanFetchMtcResource(MtcResource resource,
++                         const GURL& url,
++                         bool get,
++                         bool allow_private) {
++  if (!get || !url.is_valid() || url.has_username() || url.has_password() ||
++      url.has_ref()) {
++    return false;
++  }
++  if (resource == MtcResource::kDemoCrl) {
++    return !allow_private && url.spec() == net::mtc_demo::kCrlUrl;
++  }
++  return resource == MtcResource::kLandmark && url.SchemeIs("https");
++}
++
++bool ValidDemoCrlHeaders(const net::HttpResponseHeaders& headers) {
++  if (headers.response_code() != 200 ||
++      headers.GetNormalizedHeader("content-type") != "application/pkix-crl" ||
++      headers.HasHeader("content-range") ||
++      headers.HasHeader("content-encoding")) {
++    return false;
++  }
++  if (headers.HasHeader("transfer-encoding")) {
++    return !headers.HasHeader("content-length") &&
++           headers.GetNormalizedHeader("transfer-encoding") == "chunked";
++  }
++  if (!headers.HasHeader("content-length")) {
++    return true;
++  }
++  const auto length = headers.GetContentLength();
++  size_t iter = 0;
++  return length && length->InBytes() > 0 &&
++         length->InBytes() <= net::kMaxMtcPrivateCrlBytes &&
++         headers.EnumerateHeader(&iter, "content-length") &&
++         !headers.EnumerateHeader(&iter, "content-length");
++}
++
 +MtcResponseStream::MtcResponseStream(size_t limit, Completion completion)
 +    : limit_(limit), completion_(std::move(completion)) {}
 +
@@ -10828,52 +11176,49 @@ index 8ec90db3dc8ba220d09efab1162e4bd35ae0a6b1..6b0b715a0e91f05d4259f25e83d0e88f
 +MtcResponseStream::~MtcResponseStream() = default;
 +
  namespace {
- 
+
 -// NOTE: This code uses the SimpleURLLoader interface, so the maximum response
 -// sizes must be smaller than the limits imposed on
 -// SimpleURLLoader::DownloadToString.
 +// AIA, OCSP and legacy CRL responses use DownloadToString. MTC uses a
 +// separate bounded stream because its policy can exceed the string limit.
- 
+
  // The maximum size in bytes for the response body when fetching a CRL.
  const int kMaxResponseSizeInBytesForCrl = 5 * 1024 * 1024;
-@@ -114,6 +150,10 @@ const int kMaxResponseSizeInBytesForAia = 64 * 1024;
+@@ -114,6 +186,10 @@ const int kMaxResponseSizeInBytesForAia = 64 * 1024;
  // The default timeout in seconds for fetch requests.
  const int kTimeoutSeconds = 15;
- 
+
 +constexpr size_t kMaxConcurrentMtcLdpJobs = 32;
 +constexpr size_t kMaxMtcLdpRequestsPerJob = 32;
 +constexpr uint64_t kMaxMtcLdpBufferedBytes = 64 * 1024 * 1024;
 +
  class Job;
- 
+
  struct JobToRequestParamsComparator;
-@@ -203,9 +243,10 @@ namespace {
- // Policy for which URLs are allowed to be fetched. This is called both for the
+@@ -204,8 +280,9 @@ namespace {
  // initial URL and for each redirect. Returns OK on success or a net error
  // code on failure.
--net::Error CanFetchUrl(const GURL& url) {
+ net::Error CanFetchUrl(const GURL& url) {
 -  if (!url.SchemeIs("http"))
-+net::Error CanFetchUrl(const GURL& url, bool is_mtc) {
-+  if (is_mtc ? !url.SchemeIs("https") : !url.SchemeIs("http")) {
++  if (!url.SchemeIs("http")) {
      return net::ERR_DISALLOWED_URL_SCHEME;
 +  }
    return net::OK;
  }
- 
-@@ -323,6 +364,10 @@ struct CertNetFetcherURLLoader::RequestParams {
+
+@@ -323,6 +400,9 @@ struct CertNetFetcherURLLoader::RequestParams {
    GURL url;
    HttpMethod http_method;
    size_t max_response_bytes;
-+  enum class MtcResource { kNone, kLandmark, kDemoCrl };
 +  MtcResource resource = MtcResource::kNone;
 +  bool IsMtc() const { return resource != MtcResource::kNone; }
 +  bool allow_private_addresses = false;
- 
+
    // If set to a value == 0 then means "no timeout".
    base::TimeDelta timeout;
-@@ -335,9 +380,10 @@ CertNetFetcherURLLoader::RequestParams::RequestParams()
- 
+@@ -335,9 +415,10 @@ CertNetFetcherURLLoader::RequestParams::RequestParams()
+
  bool CertNetFetcherURLLoader::RequestParams::operator<(
      const RequestParams& other) const {
 -  return std::tie(url, http_method, max_response_bytes, timeout) <
@@ -10883,50 +11228,59 @@ index 8ec90db3dc8ba220d09efab1162e4bd35ae0a6b1..6b0b715a0e91f05d4259f25e83d0e88f
 -                  other.timeout);
 +                  other.timeout, other.resource, other.allow_private_addresses);
  }
- 
+
  namespace {
-@@ -358,6 +404,8 @@ class Job {
+@@ -358,6 +439,8 @@ class Job {
      return *request_params_;
    }
- 
+
 +  size_t request_count() const { return requests_.size(); }
 +
    // Creates a request and attaches it to the job. When the job completes it
    // will notify the request of completion through OnJobCompleted.
    void AttachRequest(
-@@ -409,6 +457,10 @@ class Job {
+@@ -409,6 +492,11 @@ class Job {
    // The input parameters for starting a URLLoader.
    std::unique_ptr<CertNetFetcherURLLoader::RequestParams> request_params_;
- 
+
 +  // The loader must be destroyed before its stream consumer.
 +  std::optional<MtcResponseStream> mtc_stream_;
++  std::optional<size_t> expected_crl_bytes_;
 +  void OnMtcStreamCompleted(net::Error error, std::string body);
 +
    // SimpleURLLoader for the request. Can be deleted to cancel the request.
    std::unique_ptr<network::SimpleURLLoader> url_loader_;
- 
-@@ -481,7 +533,8 @@ void Job::DetachRequest(CertNetFetcherURLLoader::RequestCore* request) {
+
+@@ -481,9 +569,14 @@ void Job::DetachRequest(CertNetFetcherURLLoader::RequestCore* request) {
  }
- 
+
  void Job::StartURLLoader(network::mojom::URLLoaderFactory* factory) {
 -  net::Error error = CanFetchUrl(request_params_->url);
-+  net::Error error =
-+      CanFetchUrl(request_params_->url, request_params_->IsMtc());
-   if (error != net::OK) {
-     FailRequest(error);
+-  if (error != net::OK) {
+-    FailRequest(error);
++  const bool demo_crl = request_params_->resource == MtcResource::kDemoCrl;
++  if (request_params_->IsMtc()
++          ? !CanFetchMtcResource(
++                request_params_->resource, request_params_->url,
++                request_params_->http_method == HTTP_METHOD_GET,
++                request_params_->allow_private_addresses)
++          : CanFetchUrl(request_params_->url) != net::OK) {
++    FailRequest(net::ERR_DISALLOWED_URL_SCHEME);
      return;
-@@ -497,7 +550,9 @@ void Job::StartURLLoader(network::mojom::URLLoaderFactory* factory) {
+   }
+
+@@ -497,7 +590,9 @@ void Job::StartURLLoader(network::mojom::URLLoaderFactory* factory) {
              "additional URLs that are encoded in the server-provided "
              "certificate chain. This may be part of revocation checking ("
              "Online Certificate Status Protocol, Certificate Revocation List), "
 -            "or path building (Authority Information Access fetches). Please "
 +            "path building (Authority Information Access fetches), or "
-+            "retrieval of an MTC proof or the demo issuer CRL from a fixed HTTPS "
++            "retrieval of an HTTPS MTC proof or a signed CRL from a fixed HTTP "
 +            "endpoint. Please "
              "refer to the following for more on above protocols: "
              "https://tools.ietf.org/html/rfc6960, "
              "https://tools.ietf.org/html/rfc5280#section-4.2.1.13, and"
-@@ -506,8 +561,9 @@ void Job::StartURLLoader(network::mojom::URLLoaderFactory* factory) {
+@@ -506,11 +601,12 @@ void Job::StartURLLoader(network::mojom::URLLoaderFactory* factory) {
              "Verifying a certificate (likely in response to navigating to an "
              "'https://' website)."
            data:
@@ -10937,8 +11291,12 @@ index 8ec90db3dc8ba220d09efab1162e4bd35ae0a6b1..6b0b715a0e91f05d4259f25e83d0e88f
 +            "in other cases."
            destination: OTHER
            destination_other:
-             "The URL specified in the certificate."
-@@ -527,12 +583,29 @@ void Job::StartURLLoader(network::mojom::URLLoaderFactory* factory) {
+-            "The URL specified in the certificate."
++            "The certificate URL, an approved proof URL or the built-in CRL URL."
+         }
+         policy {
+           cookies_allowed: NO
+@@ -527,12 +623,29 @@ void Job::StartURLLoader(network::mojom::URLLoaderFactory* factory) {
    request->trusted_params = network::ResourceRequest::TrustedParams();
    request->trusted_params->disable_secure_dns = true;
    request->credentials_mode = network::mojom::CredentialsMode::kOmit;
@@ -10957,7 +11315,7 @@ index 8ec90db3dc8ba220d09efab1162e4bd35ae0a6b1..6b0b715a0e91f05d4259f25e83d0e88f
 +  }
 +  // AIA/CRL/OCSP requests are HTTP and must not be upgraded by HSTS. LDP is
 +  // HTTPS and retains normal TLS and HSTS enforcement.
-+  if (!request_params_->IsMtc()) {
++  if (!request_params_->IsMtc() || demo_crl) {
 +    request->load_flags |= net::LOAD_SHOULD_BYPASS_HSTS;
 +  }
    url_loader_ =
@@ -10972,7 +11330,7 @@ index 8ec90db3dc8ba220d09efab1162e4bd35ae0a6b1..6b0b715a0e91f05d4259f25e83d0e88f
    // base::Unretained(this) is safe because |this| owns |url_loader_|, which
    // will not call the callback if it is deleted.
    url_loader_->SetOnRedirectCallback(
-@@ -540,12 +613,34 @@ void Job::StartURLLoader(network::mojom::URLLoaderFactory* factory) {
+@@ -540,12 +653,39 @@ void Job::StartURLLoader(network::mojom::URLLoaderFactory* factory) {
    url_loader_->SetOnResponseStartedCallback(
        base::BindOnce(&Job::OnResponseStarted, base::Unretained(this)));
    url_loader_->SetTimeoutDuration(request_params_->timeout);
@@ -10988,8 +11346,13 @@ index 8ec90db3dc8ba220d09efab1162e4bd35ae0a6b1..6b0b715a0e91f05d4259f25e83d0e88f
        base::BindOnce(&Job::OnUrlLoaderCompleted, base::Unretained(this)),
        request_params_->max_response_bytes);
  }
- 
+
 +void Job::OnMtcStreamCompleted(net::Error error, std::string body) {
++  if (error == net::OK && expected_crl_bytes_ &&
++      body.size() != *expected_crl_bytes_) {
++    FailRequest(net::ERR_CONTENT_LENGTH_MISMATCH);
++    return;
++  }
 +  if (error == net::ERR_FAILED) {
 +    // NetError is available only after the loader reports completion.
 +    const int cause = url_loader_->NetError();
@@ -11007,36 +11370,43 @@ index 8ec90db3dc8ba220d09efab1162e4bd35ae0a6b1..6b0b715a0e91f05d4259f25e83d0e88f
  void Job::Cancel() {
    // Reset the SimpleURLLoader.
    url_loader_.reset();
-@@ -558,8 +653,12 @@ void Job::OnReceivedRedirect(
+@@ -558,7 +698,11 @@ void Job::OnReceivedRedirect(
      const net::RedirectInfo& redirect_info,
      const network::mojom::URLResponseHead& response_head,
      std::vector<std::string>* removed_headers) {
 -  // Ensure that the new URL matches the policy.
--  net::Error error = CanFetchUrl(redirect_info.new_url);
 +  // An LDP redirect could escape the authority's endpoint allowlist.
 +  if (request_params_->IsMtc()) {
 +    FailRequest(net::ERR_UNSAFE_REDIRECT);
 +    return;
 +  }
-+  net::Error error = CanFetchUrl(redirect_info.new_url, false);
+   net::Error error = CanFetchUrl(redirect_info.new_url);
    if (error != net::OK) {
      FailRequest(error);
-   }
-@@ -570,6 +669,24 @@ void Job::OnResponseStarted(
+@@ -570,6 +714,33 @@ void Job::OnResponseStarted(
      const network::mojom::URLResponseHead& response_head) {
    if (!response_head.headers || response_head.headers->response_code() != 200) {
      FailRequest(net::ERR_HTTP_RESPONSE_CODE_FAILURE);
 +    return;
 +  }
 +  if (request_params_->IsMtc()) {
-+    std::optional<std::string> content_type =
-+        response_head.headers->GetNormalizedHeader("content-type");
-+    const char* expected =
-+        request_params_->resource ==
-+                CertNetFetcherURLLoader::RequestParams::MtcResource::kDemoCrl
-+            ? "application/pkix-crl"
-+            : "application/octet-stream";
-+    if (!content_type || *content_type != expected) {
++    if (final_url != request_params_->url) {
++      FailRequest(net::ERR_INVALID_RESPONSE);
++      return;
++    }
++    if (request_params_->resource == MtcResource::kDemoCrl) {
++      if (final_url.spec() != net::mtc_demo::kCrlUrl ||
++          !ValidDemoCrlHeaders(*response_head.headers)) {
++        FailRequest(net::ERR_INVALID_RESPONSE);
++        return;
++      }
++      if (const auto length = response_head.headers->GetContentLength()) {
++        expected_crl_bytes_ = length->InBytes();
++      }
++      return;
++    }
++    if (response_head.headers->GetNormalizedHeader("content-type") !=
++        "application/octet-stream") {
 +      FailRequest(net::ERR_INVALID_RESPONSE);
 +      return;
 +    }
@@ -11046,11 +11416,11 @@ index 8ec90db3dc8ba220d09efab1162e4bd35ae0a6b1..6b0b715a0e91f05d4259f25e83d0e88f
 +    }
    }
  }
- 
-@@ -642,14 +759,46 @@ void CertNetFetcherURLLoader::AsyncCertNetFetcherURLLoader::Fetch(
+
+@@ -642,14 +813,46 @@ void CertNetFetcherURLLoader::AsyncCertNetFetcherURLLoader::Fetch(
      scoped_refptr<RequestCore> request) {
    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
- 
+
 +  if (request_params->IsMtc()) {
 +    uint64_t potential_bytes = request_params->max_response_bytes;
 +    for (const auto& entry : jobs_) {
@@ -11079,7 +11449,7 @@ index 8ec90db3dc8ba220d09efab1162e4bd35ae0a6b1..6b0b715a0e91f05d4259f25e83d0e88f
      job->AttachRequest(std::move(request));
      return;
    }
- 
+
 +  if (request_params->IsMtc()) {
 +    size_t active_ldp_jobs = 0;
 +    for (const auto& entry : jobs_) {
@@ -11094,10 +11464,10 @@ index 8ec90db3dc8ba220d09efab1162e4bd35ae0a6b1..6b0b715a0e91f05d4259f25e83d0e88f
    if (!factory_.is_connected()) {
      RebindURLLoaderFactory();
    }
-@@ -829,6 +978,38 @@ CertNetFetcherURLLoader::FetchOcsp(const GURL& url,
+@@ -829,6 +1032,38 @@ CertNetFetcherURLLoader::FetchOcsp(const GURL& url,
    return DoFetch(std::move(request_params));
  }
- 
+
 +std::unique_ptr<net::CertNetFetcher::Request>
 +CertNetFetcherURLLoader::FetchMtcDemoCrl(int timeout_milliseconds) {
 +  if (timeout_milliseconds <= 0) {
@@ -11107,7 +11477,7 @@ index 8ec90db3dc8ba220d09efab1162e4bd35ae0a6b1..6b0b715a0e91f05d4259f25e83d0e88f
 +  params->url = GURL(net::mtc_demo::kCrlUrl);
 +  params->timeout = GetTimeout(timeout_milliseconds);
 +  params->max_response_bytes = net::kMaxMtcPrivateCrlBytes;
-+  params->resource = RequestParams::MtcResource::kDemoCrl;
++  params->resource = MtcResource::kDemoCrl;
 +  return DoFetch(std::move(params));
 +}
 +
@@ -11125,7 +11495,7 @@ index 8ec90db3dc8ba220d09efab1162e4bd35ae0a6b1..6b0b715a0e91f05d4259f25e83d0e88f
 +  request_params->http_method = HTTP_METHOD_GET;
 +  request_params->timeout = GetTimeout(timeout_milliseconds);
 +  request_params->max_response_bytes = static_cast<size_t>(max_response_bytes);
-+  request_params->resource = RequestParams::MtcResource::kLandmark;
++  request_params->resource = MtcResource::kLandmark;
 +  request_params->allow_private_addresses = allow_private_addresses;
 +  return DoFetch(std::move(request_params));
 +}
@@ -11133,11 +11503,33 @@ index 8ec90db3dc8ba220d09efab1162e4bd35ae0a6b1..6b0b715a0e91f05d4259f25e83d0e88f
  void CertNetFetcherURLLoader::DoFetchOnTaskRunner(
      std::unique_ptr<RequestParams> request_params,
      scoped_refptr<RequestCore> request) {
+@@ -868,4 +1103,8 @@ CertNetFetcherURLLoader::DoFetch(
+   return std::make_unique<CertNetFetcherRequestImpl>(std::move(request_core));
+ }
+
++net::MtcDemoCrlState* CertNetFetcherURLLoader::GetMtcDemoCrlState() {
++  return demo_crls_.get();
++}
++
+ }  // namespace cert_verifier
 diff --git a/services/cert_verifier/cert_net_url_loader/cert_net_fetcher_url_loader.h b/services/cert_verifier/cert_net_url_loader/cert_net_fetcher_url_loader.h
-index a0d74838d57580abcdaf652475307a76e851010c..62618018023589c5848f7d6dc14a3b7f6a7adaa9 100644
+index a0d74838d57580abcdaf652475307a76e851010c..afa15c7d78f3cdfccaef30e162b86bf2dcb8d63c 100644
 --- a/services/cert_verifier/cert_net_url_loader/cert_net_fetcher_url_loader.h
 +++ b/services/cert_verifier/cert_net_url_loader/cert_net_fetcher_url_loader.h
-@@ -63,6 +63,13 @@ class COMPONENT_EXPORT(CERT_VERIFIER_CPP) CertNetFetcherURLLoader
+@@ -51,6 +51,12 @@ class COMPONENT_EXPORT(CERT_VERIFIER_CPP) CertNetFetcherURLLoader
+   // Disconnects the URLLoaderFactory used for fetches.
+   void DisconnectURLLoaderFactoryForTesting();
+
++  // Bound during construction, before any worker can access this fetcher.
++  void SetDemoCrlState(std::shared_ptr<net::MtcDemoCrlState> state) {
++    demo_crls_ = std::move(state);
++  }
++  net::MtcDemoCrlState* GetMtcDemoCrlState() override;
++
+   // CertNetFetcher impl:
+   void Shutdown() override;
+   std::unique_ptr<Request> FetchCaIssuers(const GURL& url,
+@@ -63,6 +69,13 @@ class COMPONENT_EXPORT(CERT_VERIFIER_CPP) CertNetFetcherURLLoader
        const GURL& url,
        int timeout_milliseconds,
        int max_response_bytes) override;
@@ -11148,14 +11540,30 @@ index a0d74838d57580abcdaf652475307a76e851010c..62618018023589c5848f7d6dc14a3b7f
 +      int timeout_milliseconds,
 +      int max_response_bytes,
 +      bool allow_private_addresses) override;
- 
+
   private:
    ~CertNetFetcherURLLoader() override;
+@@ -76,6 +89,7 @@ class COMPONENT_EXPORT(CERT_VERIFIER_CPP) CertNetFetcherURLLoader
+   // The task runner of the creation thread.
+   scoped_refptr<base::SequencedTaskRunner> task_runner_;
+
++  std::shared_ptr<net::MtcDemoCrlState> demo_crls_;
+   std::unique_ptr<AsyncCertNetFetcherURLLoader> impl_;
+ };
+
 diff --git a/services/cert_verifier/cert_net_url_loader/cert_net_fetcher_url_loader_unittest.cc b/services/cert_verifier/cert_net_url_loader/cert_net_fetcher_url_loader_unittest.cc
-index 8c151463b402a9b85d4488a96024a62f2bf606f7..d86c47f3b44dbeaca76eb8c1528ee9942ecf0557 100644
+index 8c151463b402a9b85d4488a96024a62f2bf606f7..f521814c46f4d5c4b7b16ffc939fcb4e318bbef4 100644
 --- a/services/cert_verifier/cert_net_url_loader/cert_net_fetcher_url_loader_unittest.cc
 +++ b/services/cert_verifier/cert_net_url_loader/cert_net_fetcher_url_loader_unittest.cc
-@@ -32,6 +32,7 @@
+@@ -22,6 +22,7 @@
+ #include "net/cert/multi_log_ct_verifier.h"
+ #include "net/dns/mock_host_resolver.h"
+ #include "net/dns/public/secure_dns_policy.h"
++#include "net/http/http_response_headers.h"
+ #include "net/http/http_server_properties.h"
+ #include "net/test/embedded_test_server/embedded_test_server.h"
+ #include "net/test/gtest_util.h"
+@@ -32,6 +33,7 @@
  #include "net/url_request/url_request_interceptor.h"
  #include "net/url_request/url_request_job.h"
  #include "services/cert_verifier/cert_net_url_loader/cert_net_fetcher_test.h"
@@ -11163,10 +11571,49 @@ index 8c151463b402a9b85d4488a96024a62f2bf606f7..d86c47f3b44dbeaca76eb8c1528ee994
  #include "services/network/public/mojom/url_loader.mojom.h"
  #include "services/network/test/test_url_loader_factory.h"
  #include "services/network/url_loader.h"
-@@ -50,6 +51,50 @@ namespace {
+@@ -50,6 +52,89 @@ namespace {
  const base::FilePath::CharType kDocRoot[] =
      FILE_PATH_LITERAL("net/data/cert_net_fetcher_impl_unittest");
- 
+
++TEST(MtcResponseStreamTest, OnlyFixedCrlMayUseHttp) {
++  const GURL crl("http://ldp-mtc-demo.borealcryptosystems.com/issuer.crl");
++  const GURL proof("https://ldp-mtc-demo.borealcryptosystems.com/mtc/1/ldp");
++  constexpr auto type = MtcResource::kDemoCrl;
++  EXPECT_TRUE(CanFetchMtcResource(type, crl, true, false));
++  EXPECT_FALSE(CanFetchMtcResource(type, crl, false, false));
++  EXPECT_FALSE(CanFetchMtcResource(type, crl, true, true));
++  EXPECT_FALSE(CanFetchMtcResource(MtcResource::kLandmark, crl, true, false));
++  EXPECT_TRUE(CanFetchMtcResource(MtcResource::kLandmark, proof, true, false));
++  for (const char* url :
++       {"https://ldp-mtc-demo.borealcryptosystems.com/issuer.crl",
++        "http://ldp-mtc-demo.borealcryptosystems.com:81/issuer.crl",
++        "http://ldp-mtc-demo.borealcryptosystems.com/issuer.crl?x",
++        "http://ldp-mtc-demo.borealcryptosystems.com/mtc/1/ldp",
++        "http://other.example/issuer.crl", "http://127.0.0.1/issuer.crl"}) {
++    EXPECT_FALSE(CanFetchMtcResource(type, GURL(url), true, false));
++  }
++}
++
++TEST(MtcResponseStreamTest, RejectsAmbiguousCrlResponses) {
++  const auto valid = [](std::string status, std::string fields) {
++    auto headers = net::HttpResponseHeaders::TryToCreate(
++        "HTTP/1.1 " + status + "\r\nContent-Type: application/pkix-crl\r\n" +
++        fields + "\r\n");
++    return headers && ValidDemoCrlHeaders(*headers);
++  };
++  EXPECT_TRUE(valid("200 OK", "Content-Length: 25\r\n"));
++  EXPECT_TRUE(valid("200 OK", "Transfer-Encoding: chunked\r\n"));
++  EXPECT_FALSE(valid("302 Found", "Location: https://example.test/\r\n"));
++  EXPECT_FALSE(valid("206 Partial Content", ""));
++  for (const char* extra :
++       {"Content-Length: 0", "Content-Length: 4000000",
++        "Content-Type: application/pkix-crl", "Content-Range: bytes 1-2/3",
++        "Content-Encoding: gzip", "Content-Length: 1\r\nContent-Length: 1",
++        "Transfer-Encoding: chunked\r\nContent-Length: 3"}) {
++    EXPECT_FALSE(valid("200 OK", std::string(extra) + "\r\n")) << extra;
++  }
++}
++
 +TEST(MtcResponseStreamTest, AcceptsExactPolicyLimitAcrossChunks) {
 +  constexpr size_t kLimit = 8 * 1024 * 1024;
 +  bool done = false;
@@ -11212,14 +11659,14 @@ index 8c151463b402a9b85d4488a96024a62f2bf606f7..d86c47f3b44dbeaca76eb8c1528ee994
 +}
 +
  const char kMockURL[] = "http://mock.hanging.read/";
- 
+
  const char kMockSecureDnsHostname[] = "mock.secure.dns.check";
 diff --git a/services/cert_verifier/cert_net_url_loader/mtc_response_stream.h b/services/cert_verifier/cert_net_url_loader/mtc_response_stream.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..416fe729a9f94e49ff00208adf97f5661476840d
+index 0000000000000000000000000000000000000000..e2be6b3a03cee75a28624e42b1402e1ea72239ed
 --- /dev/null
 +++ b/services/cert_verifier/cert_net_url_loader/mtc_response_stream.h
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,60 @@
 +// Copyright 2026 BorealCryptosystems
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -11238,7 +11685,23 @@ index 0000000000000000000000000000000000000000..416fe729a9f94e49ff00208adf97f566
 +#include "net/base/net_errors.h"
 +#include "services/network/public/cpp/simple_url_loader_stream_consumer.h"
 +
++class GURL;
++namespace net {
++class HttpResponseHeaders;
++}
++
 +namespace cert_verifier {
++
++enum class MtcResource { kNone, kLandmark, kDemoCrl };
++
++COMPONENT_EXPORT(CERT_VERIFIER_CPP)
++bool CanFetchMtcResource(MtcResource resource,
++                         const GURL& url,
++                         bool get,
++                         bool allow_private);
++
++COMPONENT_EXPORT(CERT_VERIFIER_CPP)
++bool ValidDemoCrlHeaders(const net::HttpResponseHeaders& headers);
 +
 +// LDP policies may allow more than SimpleURLLoader's 5 MiB string limit.
 +// Bound the decoded response independently of the HTTP Content-Length.
@@ -11284,12 +11747,12 @@ index e97623a4eb8ca32068c12a270f5468c66484a4a9..15c642bc5b448c0f6cef430d8b370fa7
 +    // Authority queries made while waiting returned an empty set.
 +    client_->OnCertVerifierChanged();
    }
- 
+
    for (auto& queued_request : std::exchange(queued_requests_, {})) {
 @@ -232,6 +236,30 @@ void CertVerifierServiceImpl::MaybeUpdateVerifierAndRunQueuedRequests() {
    }
  }
- 
+
 +void CertVerifierServiceImpl::GetPrivateMtcAuthorities(
 +    GetPrivateMtcAuthoritiesCallback callback) {
 +  auto proc = verifier_->GetMtcVerifyProc();
@@ -11323,7 +11786,7 @@ index 9b6e3fd3f42239f1624ffc0c72251d584e004d40..db93ce3a0a2699847eb5380a4a1218f8
 +++ b/services/cert_verifier/cert_verifier_service.h
 @@ -69,6 +69,8 @@ class CertVerifierServiceImpl : public mojom::CertVerifierService,
        bool wait_for_component_data);
- 
+
    // mojom::CertVerifierService implementation:
 +  void GetPrivateMtcAuthorities(
 +      GetPrivateMtcAuthoritiesCallback callback) override;
@@ -11331,10 +11794,34 @@ index 9b6e3fd3f42239f1624ffc0c72251d584e004d40..db93ce3a0a2699847eb5380a4a1218f8
                const net::NetLogSource& net_log_source,
                mojo::PendingRemote<mojom::CertVerifierRequest>
 diff --git a/services/cert_verifier/cert_verifier_service_factory.cc b/services/cert_verifier/cert_verifier_service_factory.cc
-index 3b36b16b1dfd33ae2138c20ca7a0ec987abcf5c4..c0ce6a5ec0773bda39ecd419fe09c1d7068dd65a 100644
+index 3b36b16b1dfd33ae2138c20ca7a0ec987abcf5c4..ad0771e6d26cdd128c0c2ad6af69bb37a7e74760 100644
 --- a/services/cert_verifier/cert_verifier_service_factory.cc
 +++ b/services/cert_verifier/cert_verifier_service_factory.cc
-@@ -32,6 +32,8 @@
+@@ -10,12 +10,15 @@
+ #include <string_view>
+ #include <utility>
+
++#include "base/containers/to_vector.h"
+ #include "base/functional/bind.h"
+ #include "base/logging.h"
+ #include "base/memory/raw_ptr.h"
+ #include "base/memory/scoped_refptr.h"
+ #include "base/strings/string_number_conversions.h"
+ #include "base/strings/string_view_util.h"
++#include "base/synchronization/waitable_event.h"
++#include "base/task/sequenced_task_runner.h"
+ #include "base/task/thread_pool.h"
+ #include "base/types/optional_util.h"
+ #include "build/build_config.h"
+@@ -24,6 +27,7 @@
+ #include "mojo/public/cpp/bindings/pending_receiver.h"
+ #include "mojo/public/cpp/bindings/pending_remote.h"
+ #include "mojo/public/cpp/bindings/remote.h"
++#include "mojo/public/cpp/bindings/shared_remote.h"
+ #include "net/base/features.h"
+ #include "net/base/ip_address.h"
+ #include "net/cert/cert_net_fetcher.h"
+@@ -32,6 +36,8 @@
  #include "net/cert/internal/platform_trust_store.h"
  #include "net/cert/internal/system_trust_store.h"
  #include "net/cert/internal/trust_store_chrome.h"
@@ -11343,8 +11830,56 @@ index 3b36b16b1dfd33ae2138c20ca7a0ec987abcf5c4..c0ce6a5ec0773bda39ecd419fe09c1d7
  #include "net/cert/x509_util.h"
  #include "net/net_buildflags.h"
  #include "services/cert_verifier/cert_net_url_loader/cert_net_fetcher_url_loader.h"
-@@ -98,6 +100,24 @@ internal::CertVerifierServiceImpl* GetNewCertVerifierImpl(
- 
+@@ -70,6 +76,47 @@ class ChromeRootStoreData;
+ namespace cert_verifier {
+ namespace {
+
++// Called on a path-building worker. Bind the reply to the verifier sequence,
++// not to the waiting thread. A late commit can only advance the floor. A lost
++// reply, disconnect or deadline always fails the current verification.
++bool CheckDemoCrlFloor(scoped_refptr<base::SequencedTaskRunner> runner,
++                       mojo::SharedRemote<mojom::DemoCrlStore> remote,
++                       const net::MtcCrlFloor& floor,
++                       bool advance,
++                       base::TimeTicks deadline) {
++  struct Reply {
++    base::WaitableEvent done;
++    bool accepted = false;
++  };
++  if (runner->RunsTasksInCurrentSequence() ||
++      base::TimeTicks::Now() >= deadline) {
++    return false;
++  }
++  auto reply = std::make_shared<Reply>();
++  if (!runner->PostTask(
++          FROM_HERE, base::BindOnce(
++                         [](mojo::SharedRemote<mojom::DemoCrlStore> store,
++                            net::MtcCrlFloor value, bool advance,
++                            std::shared_ptr<Reply> result) {
++                           auto complete = base::BindOnce(
++                               [](std::shared_ptr<Reply> reply, bool accepted) {
++                                 reply->accepted = accepted;
++                                 reply->done.Signal();
++                               },
++                               std::move(result));
++                           store->Check(
++                               value.number, value.this_update,
++                               base::ToVector(value.tbs_hash), advance,
++                               mojo::WrapCallbackWithDefaultInvokeIfNotRun(
++                                   std::move(complete), false));
++                         },
++                         std::move(remote), floor, advance, reply))) {
++    return false;
++  }
++  return reply->done.TimedWait(deadline - base::TimeTicks::Now()) &&
++         reply->accepted && base::TimeTicks::Now() < deadline;
++}
++
+ // The maximum uncertainty for network time that is considered acceptable. This
+ // value is used to determine whether the network time update should be used to
+ // update the CertVerifierService's time tracker.
+@@ -98,6 +145,32 @@ internal::CertVerifierServiceImpl* GetNewCertVerifierImpl(
+
    // Populate initial instance params from creation params.
    net::CertVerifyProc::InstanceParams instance_params;
 +  instance_params.enforce_private_mtc_policy =
@@ -11354,6 +11889,14 @@ index 3b36b16b1dfd33ae2138c20ca7a0ec987abcf5c4..c0ce6a5ec0773bda39ecd419fe09c1d7
 +        instance_params.enforce_private_mtc_policy &&
 +        creation_params->mtc_private_policy_json.empty() &&
 +        creation_params->mtc_private_crl.empty();
++    if (instance_params.use_boreal_demo && cert_net_fetcher &&
++        creation_params->demo_crl_store) {
++      auto runner = base::SequencedTaskRunner::GetCurrentDefault();
++      mojo::SharedRemote<mojom::DemoCrlStore> remote(
++          std::move(creation_params->demo_crl_store), runner);
++      cert_net_fetcher->SetDemoCrlState(std::make_shared<net::MtcDemoCrlState>(
++          base::BindRepeating(&CheckDemoCrlFloor, runner, std::move(remote))));
++    }
 +  } else if (instance_params.enforce_private_mtc_policy &&
 +             creation_params->mtc_private_policy_json.size() <=
 +                 net::kMaxMtcLdpPolicyBytes) {
@@ -11369,10 +11912,20 @@ index 3b36b16b1dfd33ae2138c20ca7a0ec987abcf5c4..c0ce6a5ec0773bda39ecd419fe09c1d7
      UpdateCertVerifierInstanceParams(
          creation_params->initial_additional_certificates, &instance_params);
 diff --git a/services/cert_verifier/public/mojom/cert_verifier_service_factory.mojom b/services/cert_verifier/public/mojom/cert_verifier_service_factory.mojom
-index 492866bc5d5de4a980a014826b3431e9905d619a..5eafeb2f40a601d46149b4c871bfcbe7762203b0 100644
+index 492866bc5d5de4a980a014826b3431e9905d619a..c9adea301267c3cec18dff12735be774d3f0efed 100644
 --- a/services/cert_verifier/public/mojom/cert_verifier_service_factory.mojom
 +++ b/services/cert_verifier/public/mojom/cert_verifier_service_factory.mojom
-@@ -23,6 +23,14 @@ import "services/network/public/mojom/key_pinning.mojom";
+@@ -20,9 +20,25 @@ import "services/network/public/mojom/ct_log_info.mojom";
+ [EnableIf=chrome_key_pinning_supported]
+ import "services/network/public/mojom/key_pinning.mojom";
+
++// Capability scoped to one regular profile and the built-in MTC issuer.
++// Only authenticated CRL metadata crosses this boundary.
++interface DemoCrlStore {
++  Check(uint64 number, int64 this_update, array<uint8, 32> tbs_hash,
++        bool advance) => (bool accepted);
++};
++
  // Parameters to specify how the net::CertVerifier and net::CertVerifyProc
  // objects should be instantiated.
  struct CertVerifierCreationParams {
@@ -11381,6 +11934,7 @@ index 492866bc5d5de4a980a014826b3431e9905d619a..5eafeb2f40a601d46149b4c871bfcbe7
 +  bool enforce_private_mtc_policy = false;
 +  // Mutually exclusive with user-provided policy and CRL bytes.
 +  bool use_boreal_demo = false;
++  pending_remote<DemoCrlStore>? demo_crl_store;
 +  string mtc_private_policy_json;
 +  array<uint8> mtc_private_crl;
 +
@@ -11402,7 +11956,7 @@ index b5230699f0dd10a27d6ab770186e20b35c86e963..d69f0f0354e9dea6c4808904530aa7a4
 @@ -889,11 +890,21 @@ NetworkContext::NetworkContext(
    scoped_refptr<SessionCleanupCookieStore> session_cleanup_cookie_store =
        MakeSessionCleanupCookieStore();
- 
+
 +  if (params_->private_mtc_policy) {
 +    mtc_profile_ =
 +        std::make_shared<net::MtcProfileState>(params_->normal_mtc_profile);
@@ -11418,13 +11972,13 @@ index b5230699f0dd10a27d6ab770186e20b35c86e963..d69f0f0354e9dea6c4808904530aa7a4
 +        ->ssl_client_context()
 +        ->SetMtcProfile(mtc_profile_);
 +  }
- 
+
    cookie_manager_ = std::make_unique<CookieManager>(
        url_request_context_, std::move(session_cleanup_cookie_store),
 @@ -3022,6 +3033,36 @@ void NetworkContext::IsHSTSActiveForHost(const std::string& host,
        security_state->ShouldUpgradeToSSL(host, is_top_level_nav));
  }
- 
+
 +void NetworkContext::SetMtcDemoMode(mojom::NetworkContext::MtcDemoMode mode,
 +                                    SetMtcDemoModeCallback callback) {
 +  net::MtcDemoMode selected;
@@ -11470,7 +12024,7 @@ index b5230699f0dd10a27d6ab770186e20b35c86e963..d69f0f0354e9dea6c4808904530aa7a4
 @@ -3498,11 +3539,17 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
              &NetworkContext::CreateURLLoaderFactoryForCertNetFetcher,
              base::Unretained(this)));
- 
+
 +    if (mtc_profile_) {
 +      mojo_verifier->SetMtcProfile(mtc_profile_);
 +    }
@@ -11484,7 +12038,7 @@ index b5230699f0dd10a27d6ab770186e20b35c86e963..d69f0f0354e9dea6c4808904530aa7a4
 +            std::move(cert_verifier), params_->private_mtc_policy),
 +        params_->private_mtc_policy);
    }
- 
+
    builder.SetCertVerifier(IgnoreErrorsCertVerifier::MaybeWrapCertVerifier(
 diff --git a/services/network/network_context.h b/services/network/network_context.h
 index ed9984a47f2cf00a4b84ef0c9ec6bd328ef843b1..560aa9af79ca52f66388f8342393fe90db506db1 100644
@@ -11492,7 +12046,7 @@ index ed9984a47f2cf00a4b84ef0c9ec6bd328ef843b1..560aa9af79ca52f66388f8342393fe90
 +++ b/services/network/network_context.h
 @@ -105,6 +105,7 @@ class UnguessableToken;
  }  // namespace base
- 
+
  namespace net {
 +class MtcProfileState;
  class CertVerifier;
@@ -11514,7 +12068,7 @@ index ed9984a47f2cf00a4b84ef0c9ec6bd328ef843b1..560aa9af79ca52f66388f8342393fe90
    // URLRequestContext.
 +  std::shared_ptr<net::MtcProfileState> mtc_profile_;
    URLRequestContextOwner url_request_context_owner_;
- 
+
    raw_ptr<net::URLRequestContext> url_request_context_;
 diff --git a/services/network/public/cpp/cert_verifier/cert_verifier_mojom_traits.cc b/services/network/public/cpp/cert_verifier/cert_verifier_mojom_traits.cc
 index c8e16206f46739d4e854624e0ff9ed6571643b08..1cd051d195f7680677560421f3a32c16ba27a2d6 100644
@@ -11527,7 +12081,7 @@ index c8e16206f46739d4e854624e0ff9ed6571643b08..1cd051d195f7680677560421f3a32c16
 +  params->set_mtc_time_floor(data.mtc_time_floor());
    return true;
  }
- 
+
 diff --git a/services/network/public/cpp/cert_verifier/cert_verifier_mojom_traits.h b/services/network/public/cpp/cert_verifier/cert_verifier_mojom_traits.h
 index 0c7327aae8ee4486ee46d5b6fde76e9f79ac73f4..bedacd94a2dff20f755646bfabbb6fc303386d80 100644
 --- a/services/network/public/cpp/cert_verifier/cert_verifier_mojom_traits.h
@@ -11557,18 +12111,18 @@ index b4f33577c6219273fa736d23680b58bc24ff3289..4e263b340a8d339460efd1c15544667f
  #include "services/network/public/mojom/cert_verifier_service.mojom.h"
 +#include "services/network/public/mojom/cert_verify_result.mojom.h"
  #include "testing/gtest/include/gtest/gtest.h"
- 
+
  namespace cert_verifier {
 @@ -30,12 +32,82 @@ TEST(CertVerifierMojomTraitsTest, RequestParams) {
- 
+
    net::CertVerifier::RequestParams params(test_cert, hostname, flags,
                                            ocsp_response, sct_list);
 +  params.set_mtc_time_floor(123456789);
    net::CertVerifier::RequestParams out_params;
- 
+
    ASSERT_TRUE(mojo::test::SerializeAndDeserialize<mojom::RequestParams>(
        params, out_params));
- 
+
    ASSERT_EQ(params, out_params);
 +  EXPECT_EQ(params.mtc_time_floor(), out_params.mtc_time_floor());
 +}
@@ -11640,7 +12194,7 @@ index b4f33577c6219273fa736d23680b58bc24ff3289..4e263b340a8d339460efd1c15544667f
 +  mtc.checkpoint_signatures.push_back({{9}, 100});
 +  EXPECT_FALSE(accepted());
  }
- 
+
  TEST(CertVerifierMojomTraitsTest, ConfigBasic) {
 diff --git a/services/network/public/cpp/cert_verifier/mojo_cert_verifier.cc b/services/network/public/cpp/cert_verifier/mojo_cert_verifier.cc
 index f3b402d11bef46f4d525094a5f7454de1bf68552..e8377124ca5c8f10f8f7b068a99aa684576aa2bf 100644
@@ -11652,7 +12206,7 @@ index f3b402d11bef46f4d525094a5f7454de1bf68552..e8377124ca5c8f10f8f7b068a99aa684
  #include "net/base/net_errors.h"
 +#include "net/ssl/mtc_profile_state.h"
  #include "services/network/public/mojom/cert_verifier_service.mojom.h"
- 
+
  namespace cert_verifier {
 @@ -23,11 +24,13 @@ class CertVerifierRequestImpl : public mojom::CertVerifierRequest,
        scoped_refptr<net::X509Certificate> cert,
@@ -11694,7 +12248,7 @@ index f3b402d11bef46f4d525094a5f7454de1bf68552..e8377124ca5c8f10f8f7b068a99aa684
    // Callback to call once the result is available.
    net::CompletionOnceCallback completion_callback_;
 +  std::shared_ptr<net::MtcProfileState> profile_;
- 
+
    const net::NetLogWithSource net_log_;
  };
 @@ -126,11 +144,18 @@ int MojoCertVerifier::Verify(
@@ -11716,13 +12270,13 @@ index f3b402d11bef46f4d525094a5f7454de1bf68552..e8377124ca5c8f10f8f7b068a99aa684
        std::move(cert_verifier_receiver), params.certificate(), verify_result,
 -      std::move(callback), net_log);
 +      std::move(callback), mtc_profile_, net_log);
- 
+
    return net::ERR_IO_PENDING;
  }
 @@ -158,7 +183,46 @@ void MojoCertVerifier::RemoveObserver(Observer* observer) {
    observers_.RemoveObserver(observer);
  }
- 
+
 +void MojoCertVerifier::SetMtcProfile(
 +    std::shared_ptr<net::MtcProfileState> profile) {
 +  mtc_profile_ = std::move(profile);
@@ -11771,7 +12325,7 @@ index ddb7328770e869ae1acaf20a69e404c16cbf4ca8..26f0d83424cbeccd659818e9b76611f5
 --- a/services/network/public/cpp/cert_verifier/mojo_cert_verifier.h
 +++ b/services/network/public/cpp/cert_verifier/mojo_cert_verifier.h
 @@ -7,24 +7,32 @@
- 
+
  #include "base/functional/callback_forward.h"
  #include "base/observer_list.h"
 +#include "base/scoped_observation.h"
@@ -11786,13 +12340,13 @@ index ddb7328770e869ae1acaf20a69e404c16cbf4ca8..26f0d83424cbeccd659818e9b76611f5
  #include "net/log/net_log_with_source.h"
  #include "services/network/public/mojom/cert_verifier_service.mojom.h"
  #include "services/network/public/mojom/network_context.mojom.h"
- 
+
 +namespace net {
 +class MtcProfileState;
 +}
 +
  namespace cert_verifier {
- 
+
  // Implementation of net::CertVerifier that proxies across a Mojo interface to
  // verify certificates.
  class MojoCertVerifier : public net::CertVerifier,
@@ -11803,23 +12357,23 @@ index ddb7328770e869ae1acaf20a69e404c16cbf4ca8..26f0d83424cbeccd659818e9b76611f5
 +  using Observer = net::CertVerifier::Observer;
    using ReconnectURLLoaderFactory = base::RepeatingCallback<void(
        mojo::PendingReceiver<network::mojom::URLLoaderFactory>)>;
- 
+
 @@ -37,6 +45,7 @@ class MojoCertVerifier : public net::CertVerifier,
        mojo::PendingRemote<network::mojom::URLLoaderFactory> url_loader_factory,
        ReconnectURLLoaderFactory reconnector);
    ~MojoCertVerifier() override;
 +  void SetMtcProfile(std::shared_ptr<net::MtcProfileState> profile);
- 
+
    // net::CertVerifier implementation:
    int Verify(const net::CertVerifier::RequestParams& params,
 @@ -63,11 +72,16 @@ class MojoCertVerifier : public net::CertVerifier,
- 
+
   private:
    class MojoReconnector;
 +  void OnTrustStoreChanged() override;
 +  void RefreshMtcAuthorities();
 +  std::shared_ptr<net::MtcProfileState> mtc_profile_;
- 
+
    mojo::Remote<mojom::CertVerifierService> mojo_cert_verifier_;
    mojo::Receiver<mojom::CertVerifierServiceClient> client_receiver_;
    std::unique_ptr<MojoReconnector> reconnector_;
@@ -11827,7 +12381,7 @@ index ddb7328770e869ae1acaf20a69e404c16cbf4ca8..26f0d83424cbeccd659818e9b76611f5
 +  base::ScopedObservation<net::CertDatabase, net::CertDatabase::Observer>
 +      trust_observation_{this};
  };
- 
+
  }  // namespace cert_verifier
 diff --git a/services/network/public/cpp/cert_verifier/mojo_cert_verifier_unittest.cc b/services/network/public/cpp/cert_verifier/mojo_cert_verifier_unittest.cc
 index 3511a6738861bb1d7f022ed88c6c2818f83d0277..b3edd26deca9091d784beb704837ad3cb68b6654 100644
@@ -11861,7 +12415,7 @@ index 3511a6738861bb1d7f022ed88c6c2818f83d0277..b3edd26deca9091d784beb704837ad3c
 @@ -201,6 +207,30 @@ class MojoCertVerifierTest : public PlatformTest {
  };
  }  // namespace
- 
+
 +TEST_F(MojoCertVerifierTest, MtcTrustChangesInvalidatePrivateAdvertisements) {
 +  auto profile = std::make_shared<net::MtcProfileState>(true);
 +  mojo_cert_verifier()->SetMtcProfile(profile);
@@ -11888,24 +12442,24 @@ index 3511a6738861bb1d7f022ed88c6c2818f83d0277..b3edd26deca9091d784beb704837ad3c
 +
  TEST_F(MojoCertVerifierTest, BasicVerify) {
    net::CertVerifier::RequestParams dummy_params = GetDummyParams();
- 
+
 diff --git a/services/network/public/cpp/cert_verify_result_mojom_traits.cc b/services/network/public/cpp/cert_verify_result_mojom_traits.cc
 index ffa0c6894c161af18ca32d536217a7bf00795838..1e762b5480c6c32fbaf63c20afc7a3ed8a638c51 100644
 --- a/services/network/public/cpp/cert_verify_result_mojom_traits.cc
 +++ b/services/network/public/cpp/cert_verify_result_mojom_traits.cc
 @@ -4,6 +4,8 @@
- 
+
  #include "services/network/public/cpp/cert_verify_result_mojom_traits.h"
- 
+
 +#include <utility>
 +
  #include "services/network/public/cpp/ct_policy_status_mojom_traits.h"
  #include "services/network/public/cpp/hash_value_mojom_traits.h"
  #include "services/network/public/cpp/ocsp_verify_result_mojom_traits.h"
 @@ -12,11 +14,86 @@
- 
+
  namespace mojo {
- 
+
 +// static
 +bool StructTraits<network::mojom::MtcCheckpointSignatureDataView,
 +                  net::MtcCheckpointSignature>::
@@ -11995,7 +12549,7 @@ index 36b9046ca663d3be408e34a937eb10cdba32fb82..ee68a745611a442a3de39b8efde8ae46
 +++ b/services/network/public/cpp/cert_verify_result_mojom_traits.h
 @@ -19,6 +19,22 @@
  #include "third_party/boringssl/src/include/openssl/pki/ocsp.h"
- 
+
  namespace mojo {
 +template <>
 +class COMPONENT_EXPORT(NETWORK_CPP_NETWORK_PARAM)
@@ -12102,7 +12656,7 @@ index eb31820e001ce013902e357a9fc848fc0bf93c1b..09b397cb88f4c25febcab83c5188d368
    mojo_base.mojom.ByteString sct_list;
 +  uint64 mtc_time_floor;
  };
- 
+
  // Temporary config struct--this should eventually be deleted as the network
 @@ -40,7 +41,20 @@ interface URLLoaderFactoryConnector {
  // An interface that verifies a certificate based on the |params|, and calls the
@@ -12132,7 +12686,7 @@ index 3d843fb411ae970886835c64eb56894b68575126..44900c15e3a7e520b11e4113d7920ba1
 @@ -10,6 +10,13 @@ import "services/network/public/mojom/ocsp_verify_result.mojom";
  import "services/network/public/mojom/signed_certificate_timestamp_and_status.mojom";
  import "services/network/public/mojom/x509_certificate.mojom";
- 
+
 +// Only signatures contributing to a verified checkpoint cross this boundary.
 +// Each signer has its own signed Unix timestamp in seconds.
 +struct MtcCheckpointSignature {
@@ -12173,18 +12727,18 @@ index 03919c2b23472ebb8406bb664d17e0e7bd6d3a3e..5abe7398cfa1cdf12fc6c606375f8d02
 --- a/services/network/public/mojom/network_context.mojom
 +++ b/services/network/public/mojom/network_context.mojom
 @@ -516,6 +516,8 @@ struct NetworkContextParams {
- 
+
    // Contains a pipe to a CertVerifierService.
    CertVerifierServiceRemoteParams cert_verifier_params;
 +  bool private_mtc_policy = false;
 +  bool normal_mtc_profile = false;
- 
+
    // Parameters for constructing the cookie manager.
    CookieManagerParams? cookie_manager_params;
 @@ -1903,8 +1905,14 @@ interface NetworkContext {
    // navigation request.
    IsHSTSActiveForHost(string host, bool is_top_level_nav) => (bool result);
- 
+
 -  // Retrieve values from the HSTS state from the associated contexts
 -  // transport security state.
 +  // These operations do not issue requests. A non-default selection only
@@ -12196,7 +12750,7 @@ index 03919c2b23472ebb8406bb664d17e0e7bd6d3a3e..5abe7398cfa1cdf12fc6c606375f8d02
 +  // Retrieve values from the HSTS state from the associated context.
 +
    GetHSTSState(string domain) => (mojo_base.mojom.DictionaryValue state);
- 
+
    // Sets allowed and blocked origins respectively for the URLLoaderFactory
 diff --git a/services/network/public/mojom/ssl_config.mojom b/services/network/public/mojom/ssl_config.mojom
 index 86a491980b19eb0c7ad49ac4014ce320f8b4a408..6363308bb070e63f4e87d21c72c19cb20d17e107 100644
@@ -12205,7 +12759,7 @@ index 86a491980b19eb0c7ad49ac4014ce320f8b4a408..6363308bb070e63f4e87d21c72c19cb2
 @@ -108,6 +108,7 @@ struct SSLConfig {
    // used if the system time is not after the `max_usable_time`.
    TimeBoundTrustAnchorIDs? time_bound_trust_anchor_ids;
- 
+
 +
    // TLS Trust Anchor IDs that are configured as trusted, encoded in the TLS
    // list binary representation.
@@ -12217,7 +12771,7 @@ index b7bb4304a6051514a3325d675085db12f8e5ebb7..936c7cb4062498ce1a47dffcfabf74f2
 @@ -37,6 +37,11 @@ FakeTestCertVerifierParamsFactory::GetCertVerifierParams() {
                                                       std::move(cv_client));
  }
- 
+
 +void FakeTestCertVerifierParamsFactory::GetPrivateMtcAuthorities(
 +    GetPrivateMtcAuthoritiesCallback callback) {
 +  std::move(callback).Run({});
@@ -12231,7 +12785,7 @@ index 9612450ce1a01179020faca81987130f7ead75f3..091a5317cbc8523b951ffc717c5251fb
 --- a/services/network/test/fake_test_cert_verifier_params_factory.h
 +++ b/services/network/test/fake_test_cert_verifier_params_factory.h
 @@ -28,6 +28,8 @@ class FakeTestCertVerifierParamsFactory
- 
+
   private:
    // cert_verifier::mojom::CertVerifierService implementation:
 +  void GetPrivateMtcAuthorities(
@@ -12259,8 +12813,8 @@ index 74413e10aaeef9a863af3b0a6087f62ae4abcada..91b151ed79b416971a7ea1cc888dceed
 +++ b/tools/grit/grit/node/message.py
 @@ -14,6 +14,22 @@ from grit import tclib
  from grit import util
- 
- 
+
+
 +# Only product string catalogs opt in. Rebrand after translation so
 +# upstream message IDs, translation keys and placeholders remain unchanged.
 +# Preserve the project's attribution, including the link on the About page.
@@ -12287,15 +12841,15 @@ index 74413e10aaeef9a863af3b0a6087f62ae4abcada..91b151ed79b416971a7ea1cc888dceed
 +    if 'Chromium' in msg and self.GetRoot().defines.get('boreal_product_name'):
 +      msg = _BorealProductName(msg, self.NameOrOffset())
      return msg.replace('[GRITLANGCODE]', lang)
- 
+
    def NameOrOffset(self):
 diff --git a/tools/grit/grit/node/message_unittest.py b/tools/grit/grit/node/message_unittest.py
 index 12b10eadd8bba71d091a6f00b401c306118a9169..5722205e85dc1079a55544dc1ae7ee93d67091f3 100755
 --- a/tools/grit/grit/node/message_unittest.py
 +++ b/tools/grit/grit/node/message_unittest.py
 @@ -20,6 +20,18 @@ from grit.node import message
- 
- 
+
+
  class MessageUnittest(unittest.TestCase):
 +  def testProductNamePreservesAttribution(self):
 +    replace = message._BorealProductName
@@ -12343,7 +12897,7 @@ index 48ba0ab5c700de59cb7e882169fb8f5d1e94519e..c7db877e46ba9d91c99bd3e5a7fe9b4f
 @@ -41,11 +41,13 @@ const char* GetNameForPlatformConstant(
  #define QUOTE(X) \
    { X, #X }
- 
+
 +#ifndef ATSPI_CHECK_VERSION
  #define ATSPI_CHECK_VERSION(major, minor, micro)                           \
    (major) < ATSPI_MAJOR_VERSION ||                                         \
@@ -12351,6 +12905,6 @@ index 48ba0ab5c700de59cb7e882169fb8f5d1e94519e..c7db877e46ba9d91c99bd3e5a7fe9b4f
        ((major) == ATSPI_MAJOR_VERSION && (minor) == ATSPI_MINOR_VERSION && \
         (micro) <= ATSPI_MICRO_VERSION)
 +#endif
- 
+
  #define CHECK_ATSPI_ERROR_NULLPTR(error) \
    if (error) {                           \

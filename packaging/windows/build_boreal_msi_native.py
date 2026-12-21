@@ -9,19 +9,20 @@ import tempfile
 import uuid
 
 from boreal_payload import BROWSER_EXE, SIGNABLE, VENDOR, digest, local_file
+from installer_ui import FOLDER_MESSAGE, VALID_FOLDER, write_ui
 import msi_database as api
 
 UPGRADE = uuid.UUID('9b0564db-6b58-4bc2-9de9-f95b6b5025bc')
 COMPANY = '12108534 Canada inc.'
 PRODUCT = 'Boreal'
-VERSION = '0.1.2'
+VERSION = '0.1.3'
 FILENAME = f'Boreal-{VERSION}-x64.msi'
 DIRECTORIES = [
     ('TARGETDIR', None, 'SourceDir'),
     ('ProgramFiles64Folder', 'TARGETDIR', '.'),
     ('ProgramMenuFolder', 'TARGETDIR', '.'),
-    ('BorealDir', 'ProgramFiles64Folder', 'Boreal'),
-    ('Application', 'BorealDir', 'APPLIC~1|Application'),
+    ('BOREALDIR', 'ProgramFiles64Folder', 'Boreal'),
+    ('Application', 'BOREALDIR', 'APPLIC~1|Application'),
     ('locales', 'Application', 'locales'),
     ('MEIPreload', 'Application', 'MEIPRE~1|MEIPreload'),
     ('IwaKeyDistribution', 'Application', 'IWAKEY~1|IwaKeyDistribution'),
@@ -32,8 +33,9 @@ SEQUENCE = [
     ('CostInitialize', 800), ('FileCost', 900), ('CostFinalize', 1000),
     ('InstallValidate', 1400), ('InstallInitialize', 1500),
     ('ProcessComponents', 1600), ('UnpublishFeatures', 1800),
-    ('RemoveShortcuts', 3200), ('RemoveFiles', 3500), ('InstallFiles', 4000),
-    ('CreateShortcuts', 4500), ('RegisterUser', 6000),
+    ('RemoveRegistryValues', 2600), ('RemoveShortcuts', 3200),
+    ('RemoveFiles', 3500), ('InstallFiles', 4000), ('CreateShortcuts', 4500),
+    ('WriteRegistryValues', 5000), ('RegisterUser', 6000),
     ('RegisterProduct', 6100), ('PublishFeatures', 6300),
     ('PublishProduct', 6400), ('InstallFinalize', 6600),
 ]
@@ -102,6 +104,7 @@ class Tables:
 
         add('Property', 'Property:s72 Value:l0', 'Property', [
             ('ProductName', PRODUCT), ('ProductVersion', VERSION),
+            ('DefaultUIFont', 'Normal'), ('SecureCustomProperties', 'BOREALDIR'),
             ('ProductCode', guid('product-x64-' + VERSION)),
             ('UpgradeCode', '{' + str(UPGRADE).upper() + '}'),
             ('Manufacturer', COMPANY), ('ProductLanguage', '1033'),
@@ -137,17 +140,35 @@ class Tables:
         add('Signature', 'Signature:s72 FileName:s255 MinVersion:S20 MaxVersion:S20 '
             'MinSize:I4 MaxSize:I4 MinDate:I4 MaxDate:I4 Languages:S255',
             'Signature', [])
+        # Restore the chosen path for repair and removal of this product.
+        # The administrative sequence does not write the registry.
+        location_key = rf'SOFTWARE\Boreal\Browser\{VERSION}'
+        add('Registry', 'Registry:s72 Root:i2 Key:l255 Name:L255 Value:L0 '
+            'Component_:s72', 'Registry', [
+                ('BrowserLocation', 2, location_key, 'InstallLocation',
+                 '[BOREALDIR]', self.launcher)])
         add('RegLocator', 'Signature_:s72 Root:i2 Key:s255 Name:S255 Type:I2',
             'Signature_', [('NativeBuild', 2,
                             r'SOFTWARE\Microsoft\Windows NT\CurrentVersion',
-                            'CurrentBuildNumber', 18)])
+                            'CurrentBuildNumber', 18),
+                           ('BrowserLocation', 2, location_key, 'InstallLocation', 18)])
         add('AppSearch', 'Property:s72 Signature_:s72', 'Property Signature_',
-            [('BOREAL_OS_BUILD', 'NativeBuild')])
+            [('BOREAL_OS_BUILD', 'NativeBuild'),
+             ('PREVIOUSBOREALDIR', 'BrowserLocation')])
         add('LaunchCondition', 'Condition:s255 Description:l255', 'Condition',
             [('Installed OR (VersionNT64 AND BOREAL_OS_BUILD >= 10240)',
-              'Boreal requires 64-bit Windows 10 or later.')])
+              'Boreal requires 64-bit Windows 10 or later.'),
+             ('ACTION = "ADMIN" OR NOT BOREALDIR OR (' +
+              VALID_FOLDER + ')', FOLDER_MESSAGE)])
+        write_ui(add)
+        # Type 51 copies a property. It runs only for maintenance, before
+        # directory costing, and never changes an administrative image.
+        add('CustomAction', 'Action:s72 Type:i2 Source:S72 Target:S255 '
+            'ExtendedType:I4', 'Action', [
+                ('RestoreBorealDir', 51, 'BOREALDIR', '[PREVIOUSBOREALDIR]', None)])
         add('InstallExecuteSequence', 'Action:s72 Condition:S255 Sequence:I2',
-            'Action', [(name, None, seq) for name, seq in SEQUENCE])
+            'Action', [(name, None, seq) for name, seq in SEQUENCE] + [
+                ('RestoreBorealDir', 'Installed AND PREVIOUSBOREALDIR', 75)])
         add('AdminExecuteSequence', 'Action:s72 Condition:S255 Sequence:I2',
             'Action', [(name, None, seq) for name, seq in ADMIN_SEQUENCE])
 

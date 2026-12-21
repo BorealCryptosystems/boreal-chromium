@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.3 (unreleased)
+
+- The demo fetches a signed CRL over HTTP before authenticating the HTTPS
+  landmark service. Only the fixed issuer CRL request uses this exception.
+  Proofs still require HTTPS and an independent checkpoint check.
+- The site, ACME directory, mirror and distribution service require the
+  existing MTC issuer. The dedicated ECDSA transport root has been removed.
+  The three services require standalone proofs, exact names and ML-DSA-87.
+- A per-profile record rejects CRL rollback and conflicting lists across
+  restarts. Online verification still needs a current signed list.
+- Windows full setup describes the experimental browser, offers a directory
+  under Program Files and distinguishes completion, cancellation and failure.
+  The MSI cache, browser build settings and Chromium test-root defaults are
+  unchanged.
+
 ## [0.1.2](https://github.com/BorealCryptosystems/boreal-chromium/releases/tag/v0.1.2) — 2026-12-21
 
 Boreal remains an experimental browser based on Chromium 161.0.8219.0.

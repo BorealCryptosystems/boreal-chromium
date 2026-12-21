@@ -1,7 +1,7 @@
-# Boreal Chromium 0.1.2
+# Boreal Chromium 0.1.3
 
 > [!WARNING]
-> **Use Boreal only in an isolated test environment.** Boreal 0.1.2 enables
+> **Use Boreal only in an isolated test environment.** Boreal 0.1.3 enables
 > Chromium's test-only MTC roots by default on Linux and Windows. A test
 > issuer may be able to impersonate an HTTPS site and read or change its
 > traffic. Keep personal data, passwords and everyday browsing out of Boreal.
@@ -9,26 +9,29 @@
 Boreal is an experimental desktop build of Chromium for trying **Merkle Tree
 Certificates (MTCs)** over TLS. It lets you see which trust anchors the browser
 advertised, which certificate the server presented, and how the browser
-verified it. The browser displays **Boreal 0.1.2**. Its underlying Chromium
+verified it. The browser displays **Boreal 0.1.3**. Its underlying Chromium
 version is **161.0.8219.0**.
 
-This repository distributes [the Chromium patch](boreal-chromium-0.1.2.patch)
+This repository distributes [the Chromium patch](boreal-chromium-0.1.3.patch)
 and [Windows packaging tools](packaging/windows/). The patch includes the
 Linux packager, tests, public demo trust material and a detailed configuration
 guide. Apply it to the pinned Chromium source tree described below.
 
-## Download Boreal 0.1.2
+## Version 0.1.3 (unreleased)
 
-See the [release and signature verification instructions](https://github.com/BorealCryptosystems/boreal-chromium/releases/tag/v0.1.2)
-and the [changelog](CHANGELOG.md). Verify the signed checksums before installing.
-
-| Platform | Installer | Compatibility |
-| --- | --- | --- |
-| Linux amd64 | [boreal_0.1.2-1_amd64.deb](https://github.com/BorealCryptosystems/boreal-chromium/releases/download/v0.1.2/boreal_0.1.2-1_amd64.deb) | Headless startup and page rendering tested on Debian 11 and 12. |
-| Windows x64 | [Boreal-0.1.2-x64.msi](https://github.com/BorealCryptosystems/boreal-chromium/releases/download/v0.1.2/Boreal-0.1.2-x64.msi) | Uninstall any earlier Boreal MSI first. The installer requires administrator privileges. |
+This source candidate has no published binaries. See the [changelog](CHANGELOG.md)
+for changes since the [0.1.2 release](https://github.com/BorealCryptosystems/boreal-chromium/releases/tag/v0.1.2).
+The previous binaries use the earlier demo transport configuration.
 
 Use a dedicated test profile. Chromium can update individual components, but
 you must install new Boreal browser releases yourself.
+
+On Windows, uninstall any earlier Boreal MSI first. Full setup identifies
+the experimental browser and Start menu shortcut, lets you choose a directory
+under 64-bit Program Files and reports the outcome. Installation is per
+machine and requires administrator approval. Silent installation uses the
+default Boreal folder. Windows Installer manages the cached package for
+maintenance and removal.
 
 ## Chromium MTC settings
 
@@ -76,21 +79,20 @@ enrol a site or install the ACME service root into the operating system.
 | --- | --- |
 | `borealcryptosystems-demo-v1 Root CA` | Offline ML-DSA-87 signer of the MTC issuer. It is not a general-purpose browser anchor. |
 | `borealcryptosystems-demo-v1 MTC CA` | Pinned ML-DSA-44 MTC issuer. Valid MTC server certificates are accepted for matching subscriber DNS names, including other ACME accounts. |
-| `ldp-mtc-demo.borealcryptosystems.com` | Separate HTTPS anchor for this exact distribution host only. |
 
 The MTC issuer subject is the Trust Anchor ID `68084.1.2.1.1.1`. Its
 `directoryName` alternative name is a display label. The demo leaf contains
 both the common name and DNS SAN. The site authenticates its TLS handshake
 with ML-DSA-87. The leaf signature field contains an MTC proof.
 
-The browser does not install the demo roots in the user or system store.
-Incognito and system network contexts do not receive the bundled demo roots.
+The browser does not install the demo issuer in the user or system store.
+Incognito and system network contexts do not receive the bundled demo issuer.
 This exclusion does not turn off Chromium’s test-only MTC roots.
 
 **Network and privacy implications.** Eligible Trust Anchor IDs (TAIs) can be
 sent to any site contacted by a regular profile. An ID can reveal which authority you
 use. The distribution service sees the client's network address and, for
-proof requests, a range of log entries. These HTTPS requests bypass proxies
+proof requests, a range of log entries. These requests bypass proxies
 and caches, omit credentials and reject redirects. The demo policy does not
 poll the LDP service periodically. Chromium's component updater runs separately.
 
@@ -108,15 +110,47 @@ process.
 
 ### Revocation checks
 
-For each online verification under this MTC issuer, Boreal downloads the
-[complete DER certificate revocation list](https://ldp-mtc-demo.borealcryptosystems.com/issuer.crl)
-without transmitting the certificate serial number. It checks the issuer,
-signature, validity interval and serial against the list. If the list is
-unavailable, stale or invalid, or the certificate is revoked, verification
-fails. The verifier keeps the latest verified list in memory and rejects older
-versions. Any demo verification with network fetches disabled, including a
-standalone retry, needs a still-current list in the same verifier. A later
-revocation does not terminate an existing TLS connection.
+The regular demo profile requires an MTC from the bundled issuer for
+`mtc-demo`, `acme-mtc-demo`, `mirror-mtc-demo` and `ldp-mtc-demo` under
+`borealcryptosystems.com`. The site supports standalone and landmark-relative
+certificates. Each of the three services must present a standalone MTC with
+an ML-DSA-87 key, an exact DNS SAN and the required CA and mirror signatures.
+There is no separate transport root or conventional certificate fallback for
+these names. Other subscribers retain their normal name and trust checks.
+
+For each online verification under this issuer, Boreal sends a GET to
+`http://ldp-mtc-demo.borealcryptosystems.com/issuer.crl` on port 80. Only
+this internal request uses the fixed HTTP exception. It sends no certificate
+serial, credentials or cookies. It rejects redirects and private destinations,
+bypasses proxies and the HTTP cache, and requires HTTP 200 with
+`application/pkix-crl` and a complete DER CRL of at most 3,144,960 bytes.
+
+Boreal checks the issuer, authority key identifier, extensions, CRL number,
+ML-DSA-44 signature, time interval and target serial. The profile stores the
+highest authenticated number, `thisUpdate` and the SHA-256 of the signed
+`TBSCertList` for this issuer. A new signature over the same content is valid.
+An older number or time, conflicting content at the same number, an unreadable
+record or a missing record in an initialized issuer directory blocks acceptance.
+The record survives restarts. It cannot replace an online check.
+
+An observer can see or block the HTTP request and can replay a still-current
+list until this profile has observed a newer one. A new profile or loss of all
+local state resets that protection. Time checks depend on the system clock.
+A revoked serial, expiry or failed download blocks verification. Existing TLS
+connections are not terminated by a subsequent revocation.
+
+Proofs use only `https://ldp-mtc-demo.borealcryptosystems.com/mtc/1/ldp`
+with the requested subtree range. The TLS connection uses the validated,
+still-current CRL in memory and disables recursive certificate fetches.
+A network-disabled standalone retry also needs this verified snapshot.
+Boreal separately verifies the LDPA0001 response, checkpoint signatures,
+freshness and binding to the requested interval. A trusted TLS connection
+alone cannot authenticate a checkpoint.
+
+See [RFC 5280, sections 5 and 8](https://www.rfc-editor.org/rfc/rfc5280#section-5),
+[RFC 2585, section 3](https://www.rfc-editor.org/rfc/rfc2585#section-3),
+[MTC-09, sections 7, 8 and 12.7](https://datatracker.ietf.org/doc/html/draft-ietf-plants-merkle-tree-certs-09#section-7)
+and [LDP-00, section 4](https://datatracker.ietf.org/doc/html/draft-ietf-plants-mtc-ldp-00#section-4).
 
 ## What changes in Chromium
 
@@ -263,8 +297,8 @@ is available in your Git checkout.
 ```sh
 git checkout --detach e1cd69c6f42a6f9ee68d8db172f3e56839bd1057
 gclient sync --revision src@e1cd69c6f42a6f9ee68d8db172f3e56839bd1057
-git apply --check ../boreal-chromium/boreal-chromium-0.1.2.patch
-git apply ../boreal-chromium/boreal-chromium-0.1.2.patch
+git apply --check ../boreal-chromium/boreal-chromium-0.1.3.patch
+git apply ../boreal-chromium/boreal-chromium-0.1.3.patch
 ```
 
 Run `gn args out/Boreal` in `src/` and save the following settings for an x64
@@ -298,8 +332,10 @@ chrome_pgo_phase = 0
 
 Build the browser from `src/` with `autoninja -C out/Boreal chrome`.
 Run `out/Boreal/chrome` on Linux or `.\out\Boreal\Borealchromium.exe` on Windows.
-To run the focused network tests, build `net_unittests` in the same output
-directory and run that executable with `--gtest_filter=Mtc*`.
+Build `net_unittests` and `services_unittests` in the same output directory.
+For the focused tests, pass `"--gtest_filter=*Mtc*:*MTC*:CachingCertVerifierTest.*:SSLConfigServiceTest.*"`
+to the first executable and `"--gtest_filter=*Mtc*:*MTC*:*CertNetFetcherURLLoader*"`
+to the second. Run the network tests with a working loopback interface.
 
 ### Packaging
 
@@ -310,12 +346,17 @@ directory and run that executable with `--gtest_filter=Mtc*`.
   It checks the distribution versions listed by Chromium and rejects a
   `libc6` dependency that falls below the GLIBC symbol versions required
   by the packaged binaries. To inspect the result, run
-  `dpkg-deb -f out/packages/boreal_0.1.2-1_amd64.deb Version Depends`.
+  `dpkg-deb -f out/packages/boreal_0.1.3-1_amd64.deb Version Depends`.
   The package installs `/usr/bin/boreal` and relies
   on unprivileged user namespaces for the sandbox. It installs no setuid
   helper and does not change the default browser.
-- **Windows x64.** The native MSI targets `%ProgramFiles%\Boreal\Application`
-  and adds a Start menu shortcut to `Borealchromium.exe`. Use the installed
+- **Windows x64.** The native MSI defaults to `%ProgramFiles%\Boreal\Application`.
+  The full installer lets you edit the parent folder under 64-bit Program
+  Files. It stores the path for repair and removal. Run
+  `python packaging\windows\test_installer_ui.py` from this repository on
+  Windows to check the dialogs, path validation and directory costing without
+  installing the browser. Setup adds a Start menu shortcut to
+  `Borealchromium.exe`. Use the installed
   shortcut to start Boreal. The MSI does not remove earlier versions.
   Uninstall an older Boreal MSI before installing this version.
   An administrative extraction (`msiexec /a`) is
@@ -331,7 +372,7 @@ directory and run that executable with `--gtest_filter=Mtc*`.
   credentials and a signing service are outside this repository. Only after
   signing and verification, run
   `python ..\boreal-chromium\packaging\windows\build_boreal_msi_native.py out\BorealStage`.
-  The resulting `Boreal-0.1.2-x64.msi` requires separate signing and validation.
+  The resulting `Boreal-0.1.3-x64.msi` requires separate signing and validation.
   `check_boreal_admin_image.py` compares an extracted administrative image
   against the verified manifest. Packaging support alone does not establish
   Windows runtime compatibility.
