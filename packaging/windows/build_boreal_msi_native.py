@@ -14,8 +14,8 @@ import msi_database as api
 UPGRADE = uuid.UUID('9b0564db-6b58-4bc2-9de9-f95b6b5025bc')
 COMPANY = '12108534 Canada inc.'
 PRODUCT = 'Boreal'
-VERSION = '0.1.0'
-FILENAME = 'Boreal-0.1-x64.msi'
+VERSION = '0.1.2'
+FILENAME = f'Boreal-{VERSION}-x64.msi'
 DIRECTORIES = [
     ('TARGETDIR', None, 'SourceDir'),
     ('ProgramFiles64Folder', 'TARGETDIR', '.'),
@@ -212,7 +212,8 @@ def build(delivery):
         with api.handle(api.open_database, str(work), 3) as db:
             tables.write(db, folder)
             api.add_cabinet(db, cab)
-            api.write_summary(db, '{' + str(uuid.uuid4()).upper() + '}', COMPANY)
+            api.write_summary(db, '{' + str(uuid.uuid4()).upper() + '}',
+                              COMPANY, f'{PRODUCT} {VERSION}')
             api.checked(api.commit, db)
         sizes = {item[0]: item[3] for item in tables.files}
         api.verify_database(work, sizes, digest(cab))

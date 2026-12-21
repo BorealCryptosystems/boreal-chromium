@@ -1,12 +1,12 @@
-# Boreal Chromium 0.1
+# Boreal Chromium 0.1.2
 
 Boreal is an experimental desktop build of Chromium for trying **Merkle Tree
 Certificates (MTCs)** over TLS. It lets you see which trust anchors the browser
 advertised, which certificate the server presented, and how the browser
-verified it. The browser displays **Boreal 0.1**. Its underlying Chromium
+verified it. The browser displays **Boreal 0.1.2**. Its underlying Chromium
 version is **161.0.8219.0**.
 
-This repository distributes [the Chromium patch](boreal-chromium-0.1.patch)
+This repository distributes [the Chromium patch](boreal-chromium-0.1.2.patch)
 and [Windows packaging tools](packaging/windows/). The patch includes the
 Linux packager, tests, public demo trust material and a detailed configuration
 guide. Apply it to the pinned Chromium source tree described below.
@@ -227,8 +227,8 @@ is available in your Git checkout.
 ```sh
 git checkout --detach e1cd69c6f42a6f9ee68d8db172f3e56839bd1057
 gclient sync --revision src@e1cd69c6f42a6f9ee68d8db172f3e56839bd1057
-git apply --check ../boreal-chromium/boreal-chromium-0.1.patch
-git apply ../boreal-chromium/boreal-chromium-0.1.patch
+git apply --check ../boreal-chromium/boreal-chromium-0.1.2.patch
+git apply ../boreal-chromium/boreal-chromium-0.1.2.patch
 ```
 
 Run `gn args out/Boreal` in `src/` and save the following settings for an x64
@@ -240,8 +240,18 @@ is_debug = false
 is_component_build = false
 ```
 
-On Linux, add `use_sysroot = false` to build against the host libraries
-used for Debian dependency detection. On Windows, add the following settings.
+On Linux, use the Debian Bullseye amd64 sysroot supplied by the pinned
+Chromium checkout. Add this setting and leave the sysroot paths at their
+defaults.
+
+```gn
+use_sysroot = true
+```
+
+If you previously built against host libraries, use a fresh output directory.
+The sysroot sets the build target. At runtime, Boreal uses the system's glibc.
+
+On Windows, add the following settings.
 
 ```gn
 symbol_level = 0
@@ -259,8 +269,13 @@ directory and run that executable with `--gtest_filter=Mtc*`.
 
 - **Debian amd64.** Run
   `python3 chrome/installer/linux/debian/build_boreal.py out/Boreal out/packages`
-  from `src/` with `dpkg-shlibdeps` and `dpkg-deb` available. The output is
-  `boreal_0.1-1_amd64.deb`. The package installs `/usr/bin/boreal` and relies
+  from `src/` with GN, Perl, `readelf`, `dpkg` and `dpkg-deb` available.
+  The packager uses Chromium's dependency tools and sysroot metadata.
+  It checks the distribution versions listed by Chromium and rejects a
+  `libc6` dependency that falls below the GLIBC symbol versions required
+  by the packaged binaries. To inspect the result, run
+  `dpkg-deb -f out/packages/boreal_0.1.2-1_amd64.deb Version Depends`.
+  The package installs `/usr/bin/boreal` and relies
   on unprivileged user namespaces for the sandbox. It installs no setuid
   helper and does not change the default browser.
 - **Windows x64.** The native MSI targets `%ProgramFiles%\Boreal\Application`
@@ -278,7 +293,7 @@ directory and run that executable with `--gtest_filter=Mtc*`.
   credentials and a signing service are outside this repository. Only after
   signing and verification, run
   `python ..\boreal-chromium\packaging\windows\build_boreal_msi_native.py out\BorealStage`.
-  The resulting `Boreal-0.1-x64.msi` requires separate signing and validation.
+  The resulting `Boreal-0.1.2-x64.msi` requires separate signing and validation.
   `check_boreal_admin_image.py` compares an extracted administrative image
   against the verified manifest. Packaging support alone does not establish
   Windows runtime compatibility.

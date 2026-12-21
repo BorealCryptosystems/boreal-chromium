@@ -2674,7 +2674,7 @@ index b6afc911ba5adcb1e092be44aef38b5bb55ef416..2c794c2829fae4b51a595ee2327eb0d7
    ]
 diff --git a/chrome/common/boreal_version.h b/chrome/common/boreal_version.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..d78bc6b3f0423bfa035f1039586c740db6d7a68e
+index 0000000000000000000000000000000000000000..34717c23c7fc0d3f0e18be2884b85227869dce6c
 --- /dev/null
 +++ b/chrome/common/boreal_version.h
 @@ -0,0 +1,23 @@
@@ -2687,10 +2687,10 @@ index 0000000000000000000000000000000000000000..d78bc6b3f0423bfa035f1039586c740d
 +
 +// The browser's public release is independent of the engine version used
 +// for file compatibility, protocol negotiation and component updates.
-+#define BOREAL_PRODUCT_VERSION_STRING "0.1"
++#define BOREAL_PRODUCT_VERSION_STRING "0.1.2"
 +
 +#if defined(BOREAL_BROWSER_RESOURCE)
-+#define BOREAL_PRODUCT_VERSION_TUPLE 0,1,0,0
++#define BOREAL_PRODUCT_VERSION_TUPLE 0,1,2,0
 +#else
 +namespace chrome {
 +
@@ -3110,10 +3110,10 @@ index 13154e1cb5f676cc8fe13453bf99140a6c8a38b7..db920ce69626aa53f33f17c497c0a49d
  
 diff --git a/chrome/installer/linux/debian/build_boreal.py b/chrome/installer/linux/debian/build_boreal.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..2c4558f21a87272a2dd35e6e4542b005f8129231
+index 0000000000000000000000000000000000000000..91e9315cca24eca1dc0a24e9dfc5bc2b77228aa2
 --- /dev/null
 +++ b/chrome/installer/linux/debian/build_boreal.py
-@@ -0,0 +1,145 @@
+@@ -0,0 +1,208 @@
 +#!/usr/bin/env python3
 +# Copyright 2026 BorealCryptosystems
 +# Use of this source code is governed by a BSD-style license that can be
@@ -3122,14 +3122,18 @@ index 0000000000000000000000000000000000000000..2c4558f21a87272a2dd35e6e4542b005
 +"""Package a non-component Linux x86-64 build without installing it."""
 +
 +import argparse
++import json
 +import os
 +from pathlib import Path
 +import re
 +import shutil
 +import subprocess
++import sys
 +import tempfile
 +
 +SOURCE = Path(__file__).resolve().parents[4]
++SYSROOT = SOURCE / 'build/linux/debian_bullseye_amd64-sysroot'
++DEBIAN_REVISION = 1
 +BINARIES = (
 +    'chrome', 'chrome_crashpad_handler', 'libEGL.so', 'libGLESv2.so',
 +    'libvk_swiftshader.so', 'libvulkan.so.1',
@@ -3174,32 +3178,91 @@ index 0000000000000000000000000000000000000000..2c4558f21a87272a2dd35e6e4542b005
 +    path.chmod(mode)
 +
 +
++def check_build(build):
++    # Use effective GN values, including defaults and imported overrides.
++    settings = json.loads(subprocess.check_output(
++        [SOURCE / 'buildtools/linux64/gn', 'args', build, '--list', '--json'],
++        cwd=SOURCE))
++    values = {item['name']: (item.get('current') or item['default'])['value']
++              for item in settings}
++    if (values['use_sysroot'] != 'true' or values['sysroot'] != '""' or
++            values['target_sysroot'] != '""' or
++            values['target_sysroot_dir'] != '"//build/linux"'):
++        raise ValueError('Build with use_sysroot = true and the default sysroot')
++    if (values['target_cpu'] not in ('""', '"x64"') or
++            values['target_os'] not in ('""', '"linux"') or
++            values['is_component_build'] != 'false'):
++        raise ValueError('Expected a non-component Linux x64 build')
++    if not (SYSROOT / 'debian/libc6/DEBIAN/symbols').is_file():
++        raise ValueError(f'Missing Chromium amd64 sysroot metadata: {SYSROOT}')
++
++
++def package_version(header):
++    match = re.search(
++        r'^#define BOREAL_PRODUCT_VERSION_STRING "(\d+\.\d+\.\d+)"$',
++        header, re.MULTILINE)
++    if not match:
++        raise ValueError('Expected a three-part Boreal version')
++    return f'{match[1]}-{DEBIAN_REVISION}'
++
++
++def glibc_versions(binary):
++    info = subprocess.check_output(
++        ['readelf', '--wide', '--version-info', binary],
++        env=dict(os.environ, LC_ALL='C'), text=True)
++    versions = set()
++    for name in re.findall(r'\bName: GLIBC_(\S+)', info):
++        if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)+', name):
++            raise ValueError(f'Unsupported GLIBC_{name} in {binary.name}')
++        versions.add(tuple(map(int, name.split('.'))))
++    return versions
++
++
++def check_glibc(deps, versions):
++    # The sysroot symbol database may not recognize newer host symbols.
++    # Require the declared dependency to cover the staged ELF files as well.
++    floors = [dep for dep in deps if dep.startswith('libc6 ')]
++    if len(floors) != 1 or not versions:
++        raise ValueError('Missing or ambiguous glibc requirements')
++    match = re.fullmatch(r'libc6 \(>= ([^ )]+)\)', floors[0])
++    if not match:
++        raise ValueError(f'Unexpected libc6 dependency: {floors[0]}')
++    highest = '.'.join(map(str, max(versions)))
++    if subprocess.run(['dpkg', '--compare-versions', match[1], 'ge',
++                       highest], check=False).returncode != 0:
++        raise ValueError(f'{floors[0]} does not cover GLIBC_{highest}')
++
++
 +def dependencies(work, stage):
-+    # Compute ABI requirements from the actual output, not the build host
-+    # release name. Keep the extra runtime libraries required by Chromium.
-+    write_file(work / 'debian/control',
-+               'Source: boreal\nSection: web\nPriority: optional\n\n'
-+               'Package: boreal\nArchitecture: amd64\nDescription: Boreal\n')
-+    output = subprocess.check_output(
-+        ['dpkg-shlibdeps', '-O', '-l' + str(stage),
-+         *(str(stage / name) for name in BINARIES)], cwd=work, text=True)
-+    prefix = 'shlibs:Depends='
-+    if not output.startswith(prefix) or '\n' in output.strip():
-+        raise ValueError('Unexpected dpkg-shlibdeps output')
-+    extra = Path(__file__).with_name('additional_deps').read_text().splitlines()
-+    return ', '.join([output[len(prefix):].strip()] +
-+                     [s for s in extra if s and not s.startswith('#')])
++    # Use Chromium's package metadata and distro checks for our exact payload.
++    scripts = Path(__file__).parent
++    inputs = [scripts / 'additional_deps']
++    versions = set()
++    for name in BINARIES:
++        binary = stage / name
++        versions.update(glibc_versions(binary))
++        output = work / (name + '.deps')
++        subprocess.run([sys.executable, scripts / 'calculate_package_deps.py',
++                        binary, SYSROOT, 'x64', output, '--distro-check'],
++                       check=True)
++        inputs.append(output)
++    merged = work / 'merged.deps'
++    subprocess.run([sys.executable, scripts / 'merge_package_versions.py',
++                    merged, *inputs], check=True)
++    deps = merged.read_text(encoding='utf-8').splitlines()
++    check_glibc(deps, versions)
++    return ', '.join(deps)
 +
 +
 +def package(build, output):
 +    header = (SOURCE / 'chrome/common/boreal_version.h').read_text()
-+    version = re.search(r'#define BOREAL_PRODUCT_VERSION_STRING "(\d+\.\d+)"',
-+                        header).group(1)
++    version = package_version(header)
 +    if subprocess.check_output(['dpkg', '--print-architecture'],
 +                               text=True).strip() != 'amd64':
 +        raise ValueError('This package targets amd64')
++    check_build(build)
 +    output.mkdir(parents=True, exist_ok=True)
-+    target = output / f'boreal_{version}-1_amd64.deb'
++    target = output / f'boreal_{version}_amd64.deb'
 +    if target.exists():
 +        raise FileExistsError(target)
 +    with tempfile.TemporaryDirectory(dir=output) as temporary:
@@ -3231,7 +3294,7 @@ index 0000000000000000000000000000000000000000..2c4558f21a87272a2dd35e6e4542b005
 +        size = sum((p.stat().st_size + 1023) // 1024 for p in tree.rglob('*')
 +                   if p.is_file())
 +        write_file(tree / 'DEBIAN/control', f"""Package: boreal
-+Version: {version}-1
++Version: {version}
 +Architecture: amd64
 +Section: web
 +Priority: optional
@@ -3259,6 +3322,53 @@ index 0000000000000000000000000000000000000000..2c4558f21a87272a2dd35e6e4542b005
 +    parser.add_argument('output', type=Path)
 +    args = parser.parse_args()
 +    print(package(args.build.resolve(), args.output.resolve()))
+diff --git a/chrome/installer/linux/debian/build_boreal_test.py b/chrome/installer/linux/debian/build_boreal_test.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..7531a3c4a054e6b4d6f3615dd8bb73ef956970d7
+--- /dev/null
++++ b/chrome/installer/linux/debian/build_boreal_test.py
+@@ -0,0 +1,41 @@
++#!/usr/bin/env python3
++# Copyright 2026 BorealCryptosystems
++# Use of this source code is governed by a BSD-style license that can be
++# found in the LICENSE file.
++
++"""Check Debian package ABI guards with the real dpkg version comparator."""
++
++import unittest
++
++from build_boreal import check_glibc, package_version
++
++
++class VersionTest(unittest.TestCase):
++    def test_debian_revision(self):
++        self.assertEqual(package_version(
++            '#define BOREAL_PRODUCT_VERSION_STRING "0.1.2"'), '0.1.2-1')
++        with self.assertRaises(ValueError):
++            package_version('#define BOREAL_PRODUCT_VERSION_STRING "0.1"')
++
++
++class GlibcTest(unittest.TestCase):
++    def test_covered(self):
++        versions = {(2, 2, 5), (2, 9), (2, 26)}
++        check_glibc(['libc6 (>= 2.26)', 'libnss3 (>= 2:3.35)'], versions)
++        check_glibc(['libc6 (>= 2.31-1)'], versions)
++
++    def test_newer_symbol_in_one_file(self):
++        with self.assertRaisesRegex(ValueError, 'GLIBC_2.43'):
++            check_glibc(['libc6 (>= 2.29)'], {(2, 26), (2, 43)})
++
++    def test_missing_or_ambiguous(self):
++        for deps in ([], ['libc6'], ['libc6 (<< 2.27)'],
++                     ['libc6 (>= 2.26)', 'libc6 (>= 2.31)']):
++            with self.subTest(deps=deps), self.assertRaises(ValueError):
++                check_glibc(deps, {(2, 26)})
++        with self.assertRaises(ValueError):
++            check_glibc(['libc6 (>= 2.26)'], set())
++
++
++if __name__ == '__main__':
++    unittest.main()
 diff --git a/chrome/installer/linux/snap/build.py b/chrome/installer/linux/snap/build.py
 index b4f790f87e0c5be2f79d5c50b819a21a5e465486..3fe9739bf26a75af2cbd312c798a505e6b2ea26e 100755
 --- a/chrome/installer/linux/snap/build.py

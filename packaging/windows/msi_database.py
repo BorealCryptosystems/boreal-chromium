@@ -70,9 +70,9 @@ def load_table(db, folder, name, fields, keys, rows):
         raise ValueError(f'Cannot import {name}') from error
 
 
-def write_summary(db, package_code, company):
+def write_summary(db, package_code, company, subject):
     # VT_LPSTR and VT_I4 are required by the summary property set.
-    values = {1: 1252, 2: 'Installation Database', 3: 'Boreal 0.1', 4: company,
+    values = {1: 1252, 2: 'Installation Database', 3: subject, 4: company,
               5: 'Installer', 7: 'x64;1033', 9: package_code, 14: 500, 15: 2,
               18: 'Boreal', 19: 2}
     with handle(summary, db, None, len(values)) as info:
