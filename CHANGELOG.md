@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.3 (unreleased)
+## [0.1.3](https://github.com/BorealCryptosystems/boreal-chromium/releases/tag/v0.1.3) — 2026-12-21
 
 - The demo fetches a signed CRL over HTTP before authenticating the HTTPS
   landmark service. Only the fixed issuer CRL request uses this exception.
@@ -14,6 +14,23 @@
   under Program Files and distinguishes completion, cancellation and failure.
   The MSI cache, browser build settings and Chromium test-root defaults are
   unchanged.
+- Each installer has a detached OpenPGP signature. The signed checksum
+  manifest also covers the patch, component inventory and third-party notices.
+
+### 0.1.3 validation
+
+- On both Linux and Windows, 418 network tests and 96 service tests passed.
+  In a fresh profile and after restart, the headless browser verified all
+  four demo hosts and both certificate representations for the site.
+  The relative path fetched the signed CRL before making one HTTPS proof
+  request. The proof service authenticated without another proof request.
+- A distribution outage and missing or corrupt profile records blocked
+  verification. Expiry and rollback checks used recorded signed lists
+  and controlled verification times.
+- The Debian package started and rendered a page on Debian 11 and 12.
+  Windows checks covered native MSI dialog tables, folder selection,
+  path validation and administrative extraction. Interactive installation,
+  repair and removal were not exercised.
 
 ## [0.1.2](https://github.com/BorealCryptosystems/boreal-chromium/releases/tag/v0.1.2) — 2026-12-21
 

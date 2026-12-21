@@ -17,11 +17,20 @@ and [Windows packaging tools](packaging/windows/). The patch includes the
 Linux packager, tests, public demo trust material and a detailed configuration
 guide. Apply it to the pinned Chromium source tree described below.
 
-## Version 0.1.3 (unreleased)
+## Download Boreal 0.1.3
 
-This source candidate has no published binaries. See the [changelog](CHANGELOG.md)
-for changes since the [0.1.2 release](https://github.com/BorealCryptosystems/boreal-chromium/releases/tag/v0.1.2).
-The previous binaries use the earlier demo transport configuration.
+| Platform | Installer | OpenPGP signature |
+| --- | --- | --- |
+| Windows x64 | [Boreal-0.1.3-x64.msi](https://github.com/BorealCryptosystems/boreal-chromium/releases/download/v0.1.3/Boreal-0.1.3-x64.msi) | [MSI signature](https://github.com/BorealCryptosystems/boreal-chromium/releases/download/v0.1.3/Boreal-0.1.3-x64.msi.asc) |
+| Linux amd64 | [boreal_0.1.3-1_amd64.deb](https://github.com/BorealCryptosystems/boreal-chromium/releases/download/v0.1.3/boreal_0.1.3-1_amd64.deb) | [Debian package signature](https://github.com/BorealCryptosystems/boreal-chromium/releases/download/v0.1.3/boreal_0.1.3-1_amd64.deb.asc) |
+
+Follow the [signature verification instructions](https://github.com/BorealCryptosystems/boreal-chromium/releases/tag/v0.1.3#verify-your-download)
+before installing. The Windows installer also carries a timestamped
+Authenticode signature from **12108534 Canada inc.**
+
+Version 0.1.3 supports the public demo's new revocation service. Earlier
+builds expect a different transport configuration. See the
+[changelog](CHANGELOG.md) for changes and test coverage.
 
 Use a dedicated test profile. Chromium can update individual components, but
 you must install new Boreal browser releases yourself.
