@@ -9,7 +9,7 @@ import unittest
 
 import msi_database as api
 from boreal_payload import BROWSER_EXE, digest, local_file
-from build_boreal_msi_native import ADMIN_SEQUENCE, FILENAME
+from build_boreal_msi_native import ADMIN_SEQUENCE, FILENAME, VERSION
 
 
 def read_rows(db, query):
@@ -67,6 +67,13 @@ def check_image(image, expected):
 
 
 class AdministrativeImageTests(unittest.TestCase):
+    def test_product_version(self):
+        package = local_file(self.image / FILENAME)
+        with api.handle(api.open_database, str(package), None) as db:
+            properties = dict(read_rows(db, 'SELECT `Property`, `Value` FROM `Property`'))
+        self.assertEqual(properties['ProductVersion'], VERSION)
+        self.assertEqual(FILENAME, f'Boreal-{VERSION}-x64.msi')
+
     def test_actions(self):
         package = local_file(self.image / FILENAME)
         with api.handle(api.open_database, str(package), None) as db:

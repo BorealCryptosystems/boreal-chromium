@@ -3524,11 +3524,30 @@ index bae5e3fb5c0be7d576b64776b575be65827e211f..f88d42cc0d1f51575df4cfa22c41ac8d
            xtb_locales,
 diff --git a/docs/mtc_ldp_private_policy.md b/docs/mtc_ldp_private_policy.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..a2eb0467fda6d0483851cafcb7a9088c0ebaa248
+index 0000000000000000000000000000000000000000..1be01a867c9c37901b67606007b836c1c9a28e61
 --- /dev/null
 +++ b/docs/mtc_ldp_private_policy.md
-@@ -0,0 +1,242 @@
+@@ -0,0 +1,261 @@
 +# MTC trust in Boreal
++
++> [!WARNING]
++> **Use Boreal only in an isolated test environment.** Boreal 0.1.2 enables
++> Chromium's test-only MTC roots by default on Linux and Windows. A test
++> issuer may be able to impersonate an HTTPS site and read or change its
++> traffic. Keep personal data, passwords and everyday browsing out of Boreal.
++
++## Chromium MTC settings
++
++`chrome://flags/#verify-mtcs` and `chrome://flags/#test-root-store` both
++default to enabled. To exclude Chromium's test-only MTC roots, set
++**Enable Test-only MTC Root Store (UNSAFE)** to **Disabled** and relaunch
++Boreal. This setting applies to the browser, independently of Boreal's
++bundled demo policy. It does not change the operating system's trust store.
++
++To request fresh Chromium MTC metadata, open `chrome://components`, find
++**PKI Metadata Fastpush** and select **Check for update** if available.
++Check the component status after the request. This updates Chromium's
++metadata separately from the demo's LDP checkpoints and revocation list.
 +
 +## Public demonstration
 +
@@ -3865,6 +3884,24 @@ index d3fa3b8fa2e74f44dd51f80b7edb8de2f9f94fd9..c982bce9f5e81bc0ef66f9daa3b9206f
      "//net/cert:root_store_proto_lite",
      "//net/dns:tests",
      "//net/dns/public:tests",
+diff --git a/net/base/features.cc b/net/base/features.cc
+index cb108b6242a2ba10011124d5742a8d8693497e93..da0384b85a188fc14f50996477d659e6322e5d8c 100644
+--- a/net/base/features.cc
++++ b/net/base/features.cc
+@@ -1139,7 +1139,13 @@ BASE_FEATURE_ENUM_PARAM(base::TaskPriority,
+                         base::TaskPriority::BEST_EFFORT,
+                         &kNoVarySearchCacheLoadOnSeparateTaskRunnerOptions);
+
++// Boreal desktop builds accept test-only MTC signers by default. Keep this
++// a feature default so an explicit opt-out still takes precedence.
++#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
++BASE_FEATURE(kTestRootStore, base::FEATURE_ENABLED_BY_DEFAULT);
++#else
+ BASE_FEATURE(kTestRootStore, base::FEATURE_DISABLED_BY_DEFAULT);
++#endif
+
+ BASE_FEATURE(kCacheCertVerification, base::FEATURE_ENABLED_BY_DEFAULT);
+
 diff --git a/net/cert/caching_cert_verifier.cc b/net/cert/caching_cert_verifier.cc
 index 879f43c4d9c781e96e2b1141b2f43a51659b8d3b..c33639520b3ad62a298027a18d02a86f3bdc960f 100644
 --- a/net/cert/caching_cert_verifier.cc
@@ -4794,6 +4831,40 @@ index 5a2d6deb924dddc065e1daf6a81bc706873f1893..94be54d0941388bac873031850cb2d46
  
    uint64_t requests_ = 0;
    uint64_t inflight_joins_ = 0;
+diff --git a/net/cert/internal/trust_store_chrome_unittest.cc b/net/cert/internal/trust_store_chrome_unittest.cc
+index d15b71ff606406b8170ec13d239bb24b20ee7b01..9622b4e9c87e58074aa7be77810039142da1d38e 100644
+--- a/net/cert/internal/trust_store_chrome_unittest.cc
++++ b/net/cert/internal/trust_store_chrome_unittest.cc
+@@ -15,6 +15,7 @@
+ #include "base/strings/string_view_util.h"
+ #include "base/test/scoped_feature_list.h"
+ #include "base/test/values_test_util.h"
++#include "build/build_config.h"
+ #include "crypto/hash.h"
+ #include "crypto/keypair.h"
+ #include "crypto/sha2.h"
+@@ -300,6 +301,21 @@ TEST(TrustStoreChromeTestNoFixture, Constraints) {
+           .empty());
+ }
+
++#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
++TEST(TrustStoreChromeTestNoFixture, BorealMtcDefaultsAndOptOut) {
++  EXPECT_EQ(features::kVerifyMTCs.GetDefaultState(),
++            base::FEATURE_ENABLED_BY_DEFAULT);
++  EXPECT_EQ(features::kTestRootStore.GetDefaultState(),
++            base::FEATURE_ENABLED_BY_DEFAULT);
++
++  base::test::ScopedFeatureList feature_list;
++  feature_list.InitWithFeatures({features::kVerifyMTCs},
++                                {features::kTestRootStore});
++  EXPECT_TRUE(base::FeatureList::IsEnabled(features::kVerifyMTCs));
++  EXPECT_FALSE(base::FeatureList::IsEnabled(features::kTestRootStore));
++}
++#endif
++
+ TEST(TrustStoreChromeTestNoFixture, MTCConstraints) {
+   for (bool use_test_roots : {false, true}) {
+     SCOPED_TRACE(use_test_roots);
 diff --git a/net/cert/mtc_demo.cc b/net/cert/mtc_demo.cc
 new file mode 100644
 index 0000000000000000000000000000000000000000..974a23e28b0879123d6f937cf03c44ab139e6cc1

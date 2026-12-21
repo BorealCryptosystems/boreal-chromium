@@ -1,5 +1,11 @@
 # Boreal Chromium 0.1.2
 
+> [!WARNING]
+> **Use Boreal only in an isolated test environment.** Boreal 0.1.2 enables
+> Chromium's test-only MTC roots by default on Linux and Windows. A test
+> issuer may be able to impersonate an HTTPS site and read or change its
+> traffic. Keep personal data, passwords and everyday browsing out of Boreal.
+
 Boreal is an experimental desktop build of Chromium for trying **Merkle Tree
 Certificates (MTCs)** over TLS. It lets you see which trust anchors the browser
 advertised, which certificate the server presented, and how the browser
@@ -10,6 +16,19 @@ This repository distributes [the Chromium patch](boreal-chromium-0.1.2.patch)
 and [Windows packaging tools](packaging/windows/). The patch includes the
 Linux packager, tests, public demo trust material and a detailed configuration
 guide. Apply it to the pinned Chromium source tree described below.
+
+## Chromium MTC settings
+
+`chrome://flags/#verify-mtcs` and `chrome://flags/#test-root-store` both
+default to enabled. To exclude Chromium's test-only MTC roots, set
+**Enable Test-only MTC Root Store (UNSAFE)** to **Disabled** and relaunch
+Boreal. This setting applies to the browser, independently of Boreal's
+bundled demo policy. It does not change the operating system's trust store.
+
+To request fresh Chromium MTC metadata, open `chrome://components`, find
+**PKI Metadata Fastpush** and select **Check for update** if available.
+Check the component status after the request. This updates Chromium's
+metadata separately from the demo's LDP checkpoints and revocation list.
 
 ## Try the public demo
 
@@ -48,15 +67,16 @@ The MTC issuer subject is the Trust Anchor ID `68084.1.2.1.1.1`. Its
 both the common name and DNS SAN. The site authenticates its TLS handshake
 with ML-DSA-87. The leaf signature field contains an MTC proof.
 
-Other roots keep their own trust rules. The browser does not install the demo
-roots in the user or system store. Incognito and system network contexts do
-not receive the bundled roots.
+The browser does not install the demo roots in the user or system store.
+Incognito and system network contexts do not receive the bundled demo roots.
+This exclusion does not turn off Chromium’s test-only MTC roots.
 
 **Network and privacy implications.** Eligible Trust Anchor IDs (TAIs) can be
 sent to any site contacted by a regular profile. An ID can reveal which authority you
 use. The distribution service sees the client's network address and, for
 proof requests, a range of log entries. These HTTPS requests bypass proxies
-and caches, omit credentials and reject redirects. There is no periodic poll.
+and caches, omit credentials and reject redirects. The demo policy does not
+poll the LDP service periodically. Chromium's component updater runs separately.
 
 ### Stop advertising the demo IDs
 
@@ -280,7 +300,9 @@ directory and run that executable with `--gtest_filter=Mtc*`.
   helper and does not change the default browser.
 - **Windows x64.** The native MSI targets `%ProgramFiles%\Boreal\Application`
   and adds a Start menu shortcut to `Borealchromium.exe`. Use the installed
-  shortcut to start Boreal. An administrative extraction (`msiexec /a`) is
+  shortcut to start Boreal. The MSI does not remove earlier versions.
+  Uninstall an older Boreal MSI before installing this version.
+  An administrative extraction (`msiexec /a`) is
   for inspecting or staging files. Its destination may lack the read and
   execute permissions that Windows AppContainer requires. Keep the sandbox
   enabled and use the standard installation directory.
