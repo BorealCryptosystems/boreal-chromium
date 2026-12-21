@@ -17,6 +17,19 @@ and [Windows packaging tools](packaging/windows/). The patch includes the
 Linux packager, tests, public demo trust material and a detailed configuration
 guide. Apply it to the pinned Chromium source tree described below.
 
+## Download Boreal 0.1.2
+
+See the [release and signature verification instructions](https://github.com/BorealCryptosystems/boreal-chromium/releases/tag/v0.1.2)
+and the [changelog](CHANGELOG.md). Verify the signed checksums before installing.
+
+| Platform | Installer | Compatibility |
+| --- | --- | --- |
+| Linux amd64 | [boreal_0.1.2-1_amd64.deb](https://github.com/BorealCryptosystems/boreal-chromium/releases/download/v0.1.2/boreal_0.1.2-1_amd64.deb) | Headless startup and page rendering tested on Debian 11 and 12. |
+| Windows x64 | [Boreal-0.1.2-x64.msi](https://github.com/BorealCryptosystems/boreal-chromium/releases/download/v0.1.2/Boreal-0.1.2-x64.msi) | Uninstall any earlier Boreal MSI first. The installer requires administrator privileges. |
+
+Use a dedicated test profile. Chromium can update individual components, but
+you must install new Boreal browser releases yourself.
+
 ## Chromium MTC settings
 
 `chrome://flags/#verify-mtcs` and `chrome://flags/#test-root-store` both
@@ -25,10 +38,13 @@ default to enabled. To exclude Chromium's test-only MTC roots, set
 Boreal. This setting applies to the browser, independently of Boreal's
 bundled demo policy. It does not change the operating system's trust store.
 
-To request fresh Chromium MTC metadata, open `chrome://components`, find
+Chromium checks for MTC metadata updates automatically. To request a check
+manually, open `chrome://components`, find
 **PKI Metadata Fastpush** and select **Check for update** if available.
 Check the component status after the request. This updates Chromium's
 metadata separately from the demo's LDP checkpoints and revocation list.
+The component version changes independently of the browser version. See
+[the 0.1.2 test results](CHANGELOG.md#validation) for the scope of the checks.
 
 ## Try the public demo
 
@@ -334,5 +350,6 @@ distributing an updated build. The MSI does not install an update service.
 
 Chromium's BSD-style license and third-party licenses continue to apply.
 Retain the upstream `LICENSE`, applicable notices and file-level attributions
-when redistributing source or binaries. See `chrome://credits` for the bundled
-components and their licenses.
+when redistributing source or binaries. Download `THIRD-PARTY-NOTICES.txt` and
+`SBOM.spdx.json` from the release page. These builds display a sample page
+at `chrome://credits`.
