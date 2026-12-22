@@ -42,8 +42,9 @@ def write_ui(add):
          'test environment. Avoid personal data and passwords.')
     text('BorealSetup', 'FolderLabel', 123, 16,
          'Installation folder under [ProgramFiles64Folder]')
+    # Control.Help requires the separator even when only a tooltip is supplied.
     controls.append(('BorealSetup', 'Destination', 'PathEdit', 20, 140, 330,
-                     20, 3, 'BOREALDIR', None, 'Install', 'Installation folder'))
+                     20, 3, 'BOREALDIR', None, 'Install', 'Installation folder|'))
     button('BorealSetup', 'Install', 203, '&Install', 'Cancel')
     button('BorealSetup', 'Cancel', 280, 'Cancel', 'Destination')
     event('BorealSetup', 'Cancel', 'EndDialog', 'Exit')

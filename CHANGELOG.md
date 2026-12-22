@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.3-1](https://github.com/BorealCryptosystems/boreal-chromium/releases/tag/0.1.3-1) — 2026-12-21
+
+- Fixed Windows Installer error 2870 when opening the installation folder
+  dialog. The destination tooltip now includes the required help separator.
+- This Windows packaging revision keeps the 0.1.3 browser files and MSI
+  product identity. Working installations need no update. The Linux package
+  is unchanged.
+
 ## [0.1.3](https://github.com/BorealCryptosystems/boreal-chromium/releases/tag/v0.1.3) — 2026-12-21
 
 - The demo fetches a signed CRL over HTTP before authenticating the HTTPS

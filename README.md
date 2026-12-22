@@ -21,10 +21,12 @@ guide. Apply it to the pinned Chromium source tree described below.
 
 | Platform | Installer | OpenPGP signature |
 | --- | --- | --- |
-| Windows x64 | [Boreal-0.1.3-x64.msi](https://github.com/BorealCryptosystems/boreal-chromium/releases/download/v0.1.3/Boreal-0.1.3-x64.msi) | [MSI signature](https://github.com/BorealCryptosystems/boreal-chromium/releases/download/v0.1.3/Boreal-0.1.3-x64.msi.asc) |
+| Windows x64 | [Boreal-0.1.3-1-x64.msi](https://github.com/BorealCryptosystems/boreal-chromium/releases/download/0.1.3-1/Boreal-0.1.3-1-x64.msi) | [MSI signature](https://github.com/BorealCryptosystems/boreal-chromium/releases/download/0.1.3-1/Boreal-0.1.3-1-x64.msi.asc) |
 | Linux amd64 | [boreal_0.1.3-1_amd64.deb](https://github.com/BorealCryptosystems/boreal-chromium/releases/download/v0.1.3/boreal_0.1.3-1_amd64.deb) | [Debian package signature](https://github.com/BorealCryptosystems/boreal-chromium/releases/download/v0.1.3/boreal_0.1.3-1_amd64.deb.asc) |
 
-Follow the [signature verification instructions](https://github.com/BorealCryptosystems/boreal-chromium/releases/tag/v0.1.3#verify-your-download)
+Follow the verification instructions for
+[Windows](https://github.com/BorealCryptosystems/boreal-chromium/releases/tag/0.1.3-1#verify-your-download)
+or [Linux](https://github.com/BorealCryptosystems/boreal-chromium/releases/tag/v0.1.3#verify-your-download)
 before installing. The Windows installer also carries a timestamped
 Authenticode signature from **12108534 Canada inc.**
 
@@ -35,6 +37,8 @@ builds expect a different transport configuration. See the
 Use a dedicated test profile. Chromium can update individual components, but
 you must install new Boreal browser releases yourself.
 
+If Windows Installer reported error 2870, close setup and use the revised
+0.1.3-1 MSI above. An existing working 0.1.3 installation needs no update.
 On Windows, uninstall any earlier Boreal MSI first. Full setup identifies
 the experimental browser and Start menu shortcut, lets you choose a directory
 under 64-bit Program Files and reports the outcome. Installation is per
@@ -382,6 +386,8 @@ to the second. Run the network tests with a working loopback interface.
   signing and verification, run
   `python ..\boreal-chromium\packaging\windows\build_boreal_msi_native.py out\BorealStage`.
   The resulting `Boreal-0.1.3-x64.msi` requires separate signing and validation.
+  The published filename `Boreal-0.1.3-1-x64.msi` includes the packaging
+  revision. The MSI ProductVersion and browser version remain 0.1.3.
   `check_boreal_admin_image.py` compares an extracted administrative image
   against the verified manifest. Packaging support alone does not establish
   Windows runtime compatibility.

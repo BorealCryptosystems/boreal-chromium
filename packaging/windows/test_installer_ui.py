@@ -34,6 +34,15 @@ class InstallerUITests(unittest.TestCase):
                               COMPANY, 'Boreal ' + VERSION)
             api.checked(api.commit, db)
 
+    def test_control_help_separator(self):
+        with api.handle(api.open_database, str(self.package), None) as db:
+            rows = read_rows(db, 'SELECT `Control`, `Help` FROM `Control` '
+                                 'WHERE `Help` IS NOT NULL')
+            self.assertIn(('Destination', 'Installation folder|'), rows)
+            for control, help_text in rows:
+                with self.subTest(control=control):
+                    self.assertEqual(help_text.count('|'), 1)
+
     def test_setup_and_exit_routes(self):
         with api.handle(api.open_database, str(self.package), None) as db:
             sequence = dict(read_rows(db, 'SELECT `Action`, `Sequence` '
